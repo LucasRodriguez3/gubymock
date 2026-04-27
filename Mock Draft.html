@@ -1,0 +1,3790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guby Mock Draft</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-1: #0d130f;
+      --bg-2: #151d17;
+      --bg-3: #1d241d;
+      --ink: #e7ddc8;
+      --ink-soft: rgba(231, 221, 200, 0.72);
+      --ink-faint: rgba(231, 221, 200, 0.46);
+      --panel: rgba(23, 29, 22, 0.94);
+      --panel-strong: rgba(34, 42, 32, 0.98);
+      --panel-warm: rgba(43, 40, 29, 0.52);
+      --accent: #8ea56f;
+      --accent-gold: #ccb37a;
+      --accent-gold-soft: rgba(204, 179, 122, 0.20);
+      --line: rgba(231, 221, 200, 0.10);
+      --line-strong: rgba(231, 221, 200, 0.16);
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.03), inset 0 -18px 30px rgba(0, 0, 0, 0.10);
+      --team-width: minmax(84px, 1fr);
+      --pick-height: 72px;
+      --space-sm: 10px;
+      --space-md: 14px;
+      --space-lg: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(127, 155, 104, 0.16), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(128, 100, 62, 0.14), transparent 24%),
+        linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 54%, #111812 100%);
+      padding: 12px;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.7) 0.45px, transparent 0.55px);
+      background-size: 10px 10px;
+      mix-blend-mode: soft-light;
+    }
+
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+      position: relative;
+    }
+
+    .content {
+      --sidebar-width: 300px;
+      --trade-sidebar-width: 28px;
+      display: grid;
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--trade-sidebar-width);
+      align-items: stretch;
+      min-height: calc(100vh - 76px);
+      gap: var(--space-sm);
+      transition: grid-template-columns 180ms ease, gap 180ms ease;
+    }
+
+    .content.sidebar-collapsed {
+      --sidebar-width: 28px;
+      gap: 8px;
+    }
+
+    .content.trade-panel-open {
+      --trade-sidebar-width: 280px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(120deg, rgba(53, 62, 44, 0.96), rgba(33, 39, 29, 0.92), rgba(56, 48, 31, 0.90)),
+        linear-gradient(180deg, rgba(39, 47, 35, 0.96), rgba(28, 34, 26, 0.9));
+      background-size: 200% 200%, 100% 100%;
+      animation: headerShift 18s ease-in-out infinite alternate;
+    }
+
+    .topbar-copy {
+      min-width: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+    }
+
+    .snapshot-dropdown {
+      position: relative;
+      min-width: 190px;
+      max-width: 260px;
+      width: 190px;
+      flex: 0 0 auto;
+    }
+
+    .snapshot-trigger,
+    .trade-launch {
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 10px;
+      background:
+        linear-gradient(180deg, rgba(53, 63, 44, 0.94), rgba(31, 38, 29, 0.97)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.12), rgba(204, 179, 122, 0.02) 58%, transparent 70%);
+      color: var(--ink);
+      padding: 10px 14px;
+      font: inherit;
+      font-size: 0.82rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        inset 0 0 0 1px rgba(204, 179, 122, 0.08),
+        0 10px 24px rgba(0, 0, 0, 0.10);
+    }
+
+    .snapshot-trigger {
+      width: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      padding-right: 14px;
+      cursor: pointer;
+    }
+
+    .snapshot-trigger-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .snapshot-trigger-caret {
+      flex: 0 0 auto;
+      width: 12px;
+      height: 12px;
+      color: var(--ink);
+      opacity: 0.8;
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+
+    .snapshot-dropdown.open .snapshot-trigger-caret {
+      transform: rotate(180deg);
+      opacity: 1;
+    }
+
+    .snapshot-trigger:hover,
+    .trade-launch:hover {
+      transform: translateY(-1px);
+      border-color: rgba(204, 179, 122, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        inset 0 0 0 1px rgba(204, 179, 122, 0.12),
+        0 12px 28px rgba(0, 0, 0, 0.12);
+    }
+
+    .snapshot-trigger:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+      transform: none;
+    }
+
+    .snapshot-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(320px, 80vw);
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 10px;
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 14px;
+      background:
+        linear-gradient(180deg, rgba(30, 36, 27, 0.98), rgba(19, 24, 18, 0.98)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.10), transparent 58%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        inset 0 0 0 1px rgba(204, 179, 122, 0.08),
+        0 18px 44px rgba(0, 0, 0, 0.30);
+      z-index: 20;
+      display: none;
+      gap: 8px;
+    }
+
+    .snapshot-dropdown.open .snapshot-menu {
+      display: grid;
+    }
+
+    .snapshot-empty {
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--ink-faint);
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .snapshot-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(231, 221, 200, 0.08);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.015)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.04), transparent 55%);
+    }
+
+    .snapshot-item.active {
+      border-color: rgba(204, 179, 122, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(204, 179, 122, 0.10);
+      background:
+        linear-gradient(180deg, rgba(77, 88, 56, 0.22), rgba(33, 39, 29, 0.18)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.08), transparent 55%);
+    }
+
+    .snapshot-load-button,
+    .snapshot-delete-button {
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 10px;
+      font: inherit;
+      color: var(--ink);
+      transition: border-color 180ms ease, transform 180ms ease, background 180ms ease, opacity 180ms ease;
+    }
+
+    .snapshot-load-button {
+      width: 100%;
+      min-width: 0;
+      display: grid;
+      gap: 3px;
+      text-align: left;
+      cursor: pointer;
+      padding: 8px 10px;
+      background:
+        linear-gradient(180deg, rgba(49, 58, 43, 0.82), rgba(29, 35, 27, 0.92)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.04), transparent 56%);
+    }
+
+    .snapshot-delete-button {
+      cursor: pointer;
+      padding: 8px 10px;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background:
+        linear-gradient(180deg, rgba(61, 42, 35, 0.88), rgba(43, 28, 24, 0.94)),
+        linear-gradient(135deg, rgba(204, 122, 122, 0.08), transparent 60%);
+      color: #f0d4c6;
+    }
+
+    .snapshot-load-button:hover,
+    .snapshot-delete-button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(204, 179, 122, 0.20);
+    }
+
+    .snapshot-delete-button:hover {
+      border-color: rgba(212, 138, 126, 0.24);
+    }
+
+    .snapshot-item-label {
+      font-size: 0.77rem;
+      color: #f1e6d0;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .snapshot-item-meta {
+      font-size: 0.64rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2vw, 1.72rem);
+      line-height: 1;
+      letter-spacing: 0.02em;
+      color: var(--accent-gold);
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .board-shell {
+      padding: var(--space-md) var(--space-md) var(--space-md) 0;
+      min-width: 0;
+      align-self: stretch;
+    }
+
+    .board-wrap {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background:
+        linear-gradient(180deg, rgba(17, 21, 16, 0.76), rgba(15, 18, 14, 0.54));
+      box-shadow: var(--shadow-soft);
+    }
+
+    .content.trade-panel-open .board-wrap {
+      box-shadow:
+        var(--shadow-soft),
+        inset 0 0 0 1px rgba(204, 179, 122, 0.05);
+    }
+
+    .board {
+      display: block;
+      position: relative;
+    }
+
+    .sidebar {
+      position: relative;
+      align-self: stretch;
+      height: 100%;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(24, 30, 22, 0.96), rgba(18, 22, 17, 0.96));
+      border-radius: 0 18px 18px 0;
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+      transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .sidebar-section {
+      min-height: 0;
+      flex: 1 1 50%;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 150ms ease, visibility 150ms ease;
+    }
+
+    .sidebar-section + .sidebar-section {
+      border-top: 1px solid rgba(230, 222, 206, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    }
+
+    .sidebar-section-primary {
+      flex: 0 0 auto;
+      background:
+        linear-gradient(180deg, rgba(22, 28, 21, 0.98), rgba(16, 20, 15, 0.96)),
+        linear-gradient(135deg, rgba(154, 125, 78, 0.03), transparent 50%);
+    }
+
+    .sidebar-section-secondary {
+      flex: 1 1 auto;
+      background:
+        linear-gradient(180deg, rgba(22, 28, 21, 0.98), rgba(16, 20, 15, 0.96)),
+        linear-gradient(135deg, rgba(154, 125, 78, 0.03), transparent 50%);
+    }
+
+    .sidebar-header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid var(--line);
+      background: inherit;
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.10);
+    }
+
+    .sidebar-header-clickable {
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease;
+    }
+
+    .sidebar-header-clickable:hover {
+      background:
+        linear-gradient(180deg, rgba(54, 63, 43, 0.28), rgba(0, 0, 0, 0.02));
+    }
+
+    .sidebar-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+    }
+
+    .sidebar-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .sidebar-rail {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 4px;
+      color: rgba(204, 179, 122, 0.72);
+      font-size: 0.46rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      background:
+        linear-gradient(180deg, rgba(34, 42, 31, 0.96), rgba(20, 25, 18, 0.98));
+      transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+      opacity: 0.82;
+      user-select: none;
+    }
+
+    .content.sidebar-collapsed .sidebar {
+      border-right-color: rgba(231, 221, 200, 0.12);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        0 10px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    .content.sidebar-collapsed .sidebar-section {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+
+    .content.sidebar-collapsed .sidebar-rail {
+      display: flex;
+    }
+
+    .content.sidebar-collapsed .sidebar:hover .sidebar-rail {
+      background:
+        linear-gradient(180deg, rgba(45, 54, 38, 0.98), rgba(26, 32, 23, 0.98));
+      color: rgba(204, 179, 122, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(204, 179, 122, 0.08);
+      opacity: 1;
+    }
+
+    .sidebar-copy {
+      margin: 0 0 14px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    .roster-team-name {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--accent-gold);
+    }
+
+    .roster-grid {
+      display: grid;
+      gap: 0;
+    }
+
+    .roster-slot {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(231, 221, 200, 0.08);
+      background: transparent;
+      box-shadow: none;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .roster-slot:hover {
+      background: rgba(255, 255, 255, 0.02);
+      border-color: rgba(204, 179, 122, 0.12);
+    }
+
+    .roster-slot-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .roster-position {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+    }
+
+    .roster-position::before {
+      content: none;
+    }
+
+    .roster-pick {
+      font-size: 0.68rem;
+      letter-spacing: 0.03em;
+      color: var(--ink-faint);
+    }
+
+    .roster-player {
+      min-height: 1.2em;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+    }
+
+    .roster-player.empty {
+      color: rgba(231, 221, 200, 0.34);
+      font-style: italic;
+    }
+
+    .roster-player-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .roster-player-entry {
+      display: grid;
+      gap: 2px;
+    }
+
+    .roster-player-name {
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      line-height: 1.3;
+    }
+
+    .roster-player-meta {
+      font-size: 0.66rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-faint);
+    }
+
+    .subsection-label {
+      margin: 0 0 10px;
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .best-available-meta {
+      margin: 0 0 12px;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: var(--ink-faint);
+    }
+
+    .best-available-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .best-available-tier {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 5px 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(204, 179, 122, 0.18);
+      background:
+        linear-gradient(180deg, rgba(86, 76, 43, 0.92), rgba(54, 48, 27, 0.96));
+      color: #f1e6d0;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .best-available-controls {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .best-available-toggle {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .best-available-toggle-button {
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 999px;
+      background:
+        linear-gradient(180deg, rgba(39, 47, 35, 0.90), rgba(24, 29, 22, 0.95));
+      color: var(--ink-soft);
+      padding: 7px 10px;
+      font: inherit;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 180ms ease, transform 180ms ease, color 180ms ease;
+    }
+
+    .best-available-toggle-button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(204, 179, 122, 0.18);
+    }
+
+    .best-available-toggle-button.active {
+      background:
+        linear-gradient(180deg, rgba(88, 102, 61, 0.94), rgba(54, 66, 41, 0.96));
+      border-color: rgba(204, 179, 122, 0.24);
+      color: #f1e6d0;
+    }
+
+    .best-available-filter {
+      display: grid;
+      gap: 8px;
+    }
+
+    .best-available-filter summary {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 10px;
+      background:
+        linear-gradient(180deg, rgba(39, 47, 35, 0.90), rgba(24, 29, 22, 0.95));
+      color: var(--ink-soft);
+      padding: 9px 11px;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    .best-available-filter summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .best-available-filter[open] summary {
+      border-color: rgba(204, 179, 122, 0.18);
+    }
+
+    .best-available-filter-menu {
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid rgba(231, 221, 200, 0.08);
+      border-radius: 12px;
+      background: rgba(12, 16, 12, 0.78);
+    }
+
+    .best-available-filter-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+    }
+
+    .best-available-filter-option input {
+      margin: 0;
+      accent-color: var(--accent-gold);
+    }
+
+    .best-available-row {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid rgba(231, 221, 200, 0.08);
+      border-radius: 12px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.03), transparent 56%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+    }
+
+    .best-available-row.optimal-target {
+      border-color: rgba(204, 179, 122, 0.24);
+      background:
+        linear-gradient(180deg, rgba(92, 78, 45, 0.18), rgba(255, 255, 255, 0.012)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.10), transparent 56%);
+      box-shadow:
+        inset 0 0 0 1px rgba(204, 179, 122, 0.14),
+        0 0 0 1px rgba(204, 179, 122, 0.06);
+    }
+
+    .best-available-rank {
+      display: grid;
+      gap: 3px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      letter-spacing: 0.02em;
+    }
+
+    .best-available-score {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--ink-faint);
+    }
+
+    .best-available-name {
+      min-width: 0;
+      font-size: 0.8rem;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .best-available-player {
+      min-width: 0;
+      display: grid;
+      gap: 3px;
+    }
+
+    .best-available-team {
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .best-available-pos {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(204, 179, 122, 0.16);
+      background: rgba(204, 179, 122, 0.08);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .best-available-draft {
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 999px;
+      background:
+        linear-gradient(180deg, rgba(48, 58, 42, 0.9), rgba(31, 38, 29, 0.96));
+      color: var(--ink);
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 180ms ease, transform 180ms ease, opacity 180ms ease;
+    }
+
+    .best-available-draft:hover {
+      transform: translateY(-1px);
+      border-color: rgba(204, 179, 122, 0.2);
+    }
+
+    .best-available-draft:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+      transform: none;
+    }
+
+    .best-available-actions {
+      display: grid;
+      justify-items: end;
+      gap: 5px;
+      min-width: 88px;
+    }
+
+    .best-available-action-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .best-available-probability {
+      font-size: 0.66rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-faint);
+      min-height: 1em;
+    }
+
+    .trade-launch {
+      cursor: pointer;
+    }
+
+    .trade-launch.active {
+      background:
+        linear-gradient(180deg, rgba(88, 102, 61, 0.94), rgba(54, 66, 41, 0.96));
+      border-color: rgba(204, 179, 122, 0.24);
+      color: #f1e6d0;
+    }
+
+    .trade-mode-row,
+    .trade-action-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .trade-mode-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .trade-action-row {
+      grid-template-columns: 1fr;
+    }
+
+    .trade-sidebar {
+      position: sticky;
+      top: 0;
+      align-self: stretch;
+      height: calc(100vh - 76px);
+      min-width: 0;
+      border-left: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 18px 0 0 18px;
+      background:
+        linear-gradient(180deg, rgba(22, 28, 21, 0.98), rgba(16, 20, 15, 0.96)),
+        linear-gradient(135deg, rgba(154, 125, 78, 0.03), transparent 50%);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .trade-sidebar-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+    }
+
+    .content.trade-panel-open .trade-sidebar-panel {
+      display: flex;
+    }
+
+    .trade-sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid var(--line);
+      box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.10);
+    }
+
+    .trade-sidebar-title {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+    }
+
+    .trade-sidebar-title-button {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .trade-sidebar-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 12px;
+      display: grid;
+      align-content: start;
+      gap: 10px;
+    }
+
+    .trade-mini-summary {
+      display: grid;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .trade-mini-group {
+      display: grid;
+      gap: 5px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(231, 221, 200, 0.06);
+      transition: border-color 150ms ease, background 150ms ease;
+      border-radius: 10px;
+    }
+
+    .trade-mini-group:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .trade-mini-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+    }
+
+    .trade-mini-picks {
+      font-size: 0.76rem;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+
+    .trade-mini-group.drop-target {
+      background: rgba(204, 179, 122, 0.05);
+      border-color: rgba(204, 179, 122, 0.16);
+    }
+
+    .trade-mini-card-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .trade-mini-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 8px;
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 10px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.012)),
+        linear-gradient(135deg, rgba(204, 179, 122, 0.025), transparent 52%);
+      color: var(--ink-soft);
+      cursor: grab;
+      transition: border-color 150ms ease, transform 150ms ease, opacity 150ms ease;
+    }
+
+    .trade-mini-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(204, 179, 122, 0.14);
+    }
+
+    .trade-mini-card.dragging {
+      opacity: 0.42;
+    }
+
+    .trade-mini-card-main {
+      font-size: 0.76rem;
+      color: #f0e6d2;
+      letter-spacing: 0.03em;
+    }
+
+    .trade-mini-card-meta {
+      font-size: 0.66rem;
+      color: var(--ink-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .trade-text-button {
+      border: 0;
+      background: none;
+      padding: 2px 0;
+      font: inherit;
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-faint);
+      cursor: pointer;
+      text-align: left;
+      transition: color 150ms ease, opacity 150ms ease;
+    }
+
+    .trade-text-button:hover {
+      color: var(--ink-soft);
+    }
+
+    .trade-text-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .trade-history {
+      display: grid;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(231, 221, 200, 0.08);
+    }
+
+    .trade-history-title {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .trade-history-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .trade-history-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+    }
+
+    .trade-history-summary {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trade-sidebar-rail {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 4px;
+      color: rgba(204, 179, 122, 0.76);
+      font-size: 0.58rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      background:
+        linear-gradient(180deg, rgba(34, 42, 31, 0.96), rgba(20, 25, 18, 0.98));
+      transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+      user-select: none;
+      opacity: 0.86;
+    }
+
+    .content.trade-panel-open .trade-sidebar-rail {
+      display: none;
+    }
+
+    .trade-sidebar:hover .trade-sidebar-rail {
+      background:
+        linear-gradient(180deg, rgba(45, 54, 38, 0.98), rgba(26, 32, 23, 0.98));
+      color: rgba(204, 179, 122, 0.94);
+      box-shadow: inset 0 0 0 1px rgba(204, 179, 122, 0.08);
+    }
+
+    .control-button,
+    .control-select {
+      width: 100%;
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      border-radius: 10px;
+      background:
+        linear-gradient(180deg, rgba(48, 58, 42, 0.86), rgba(31, 38, 29, 0.92));
+      color: var(--ink);
+      padding: 10px 11px;
+      font: inherit;
+      font-size: 0.8rem;
+      letter-spacing: 0.03em;
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .trade-sidebar .control-button {
+      padding: 8px 10px;
+      font-size: 0.74rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .control-button {
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .control-button:hover,
+    .control-select:hover {
+      border-color: rgba(204, 179, 122, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .control-button.active {
+      background:
+        linear-gradient(180deg, rgba(90, 105, 62, 0.94), rgba(56, 67, 42, 0.96));
+      border-color: rgba(204, 179, 122, 0.24);
+      color: #f1e6d0;
+      box-shadow: inset 0 0 0 1px rgba(204, 179, 122, 0.10);
+    }
+
+    .control-button.secondary {
+      background:
+        linear-gradient(180deg, rgba(39, 47, 35, 0.90), rgba(24, 29, 22, 0.95));
+      color: var(--ink-soft);
+    }
+
+    .control-button:disabled,
+    .control-select:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+      transform: none;
+    }
+
+    .control-select {
+      cursor: pointer;
+      appearance: none;
+    }
+
+    .trade-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(231, 221, 200, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .trade-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(142, 165, 111, 0.72);
+      box-shadow: 0 0 0 5px rgba(142, 165, 111, 0.08);
+    }
+
+    .trade-status.projected::before {
+      background: rgba(204, 179, 122, 0.78);
+      box-shadow: 0 0 0 5px rgba(204, 179, 122, 0.08);
+    }
+
+    .trade-summary {
+      border: 1px solid rgba(231, 221, 200, 0.08);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 11px 12px;
+      display: grid;
+      gap: 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .trade-summary-group {
+      display: grid;
+      gap: 6px;
+    }
+
+    .trade-summary-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-gold);
+    }
+
+    .trade-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .trade-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 5px 8px;
+      border: 1px solid rgba(231, 221, 200, 0.10);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+    }
+
+    .trade-chip strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .trade-empty {
+      color: var(--ink-faint);
+      font-size: 0.78rem;
+    }
+
+    .trade-help {
+      font-size: 0.76rem;
+      color: var(--ink-faint);
+      line-height: 1.45;
+    }
+
+    .board-header,
+    .board-row {
+      display: grid;
+      grid-template-columns: repeat(12, var(--team-width));
+    }
+
+    .team-header,
+    .pick {
+      border-right: 1px solid rgba(231, 221, 200, 0.08);
+      border-bottom: 1px solid rgba(231, 221, 200, 0.08);
+    }
+
+    .team-header {
+      position: sticky;
+      top: 0;
+      background:
+        linear-gradient(180deg, rgba(39, 47, 36, 0.98), rgba(31, 38, 28, 0.97));
+      backdrop-filter: blur(10px);
+      z-index: 2;
+      cursor: pointer;
+      transition: background 180ms ease, box-shadow 180ms ease, color 180ms ease;
+    }
+
+    .team-header {
+      min-height: 54px;
+      padding: 10px 8px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .team-header.dragging {
+      opacity: 0.38;
+      box-shadow: inset 0 0 0 1px rgba(204, 179, 122, 0.14);
+    }
+
+    .team-header.drop-left::before,
+    .team-header.drop-right::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(204, 179, 122, 0.96), rgba(142, 165, 111, 0.76));
+      box-shadow: 0 0 12px rgba(204, 179, 122, 0.18);
+      pointer-events: none;
+    }
+
+    .team-header.drop-left::before {
+      left: -2px;
+    }
+
+    .team-header.drop-right::after {
+      right: -2px;
+    }
+
+    .team-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+      color: var(--accent-gold);
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+      transition: opacity 120ms ease, transform 120ms ease;
+    }
+
+    .team-header.active {
+      background:
+        linear-gradient(180deg, rgba(66, 84, 52, 0.98), rgba(45, 58, 37, 0.98));
+      box-shadow: inset 0 -1px 0 rgba(231, 221, 200, 0.12), inset 0 0 0 1px rgba(204, 179, 122, 0.08);
+    }
+
+    .team-header.hovered {
+      background:
+        linear-gradient(180deg, rgba(54, 66, 44, 0.98), rgba(38, 47, 31, 0.98));
+    }
+
+    .team-header.trade-selected {
+      background:
+        linear-gradient(180deg, rgba(79, 72, 43, 0.96), rgba(49, 45, 28, 0.96));
+      box-shadow: inset 0 0 0 1px rgba(204, 179, 122, 0.14);
+    }
+
+    .team-header.trade-drop-target::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 2px rgba(204, 179, 122, 0.22);
+      pointer-events: none;
+    }
+
+    .pick {
+      min-height: var(--pick-height);
+      display: block;
+      padding: 10px 6px;
+      background:
+        linear-gradient(180deg, rgba(31, 38, 29, 0.94), rgba(24, 29, 22, 0.90));
+      position: relative;
+      transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+    }
+
+    .pick.trade-select-mode {
+      cursor: crosshair;
+    }
+
+    .pick::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(204, 179, 122, 0.05), transparent 40%, rgba(143, 165, 111, 0.04));
+      opacity: 0;
+      transition: opacity 180ms ease;
+      pointer-events: none;
+    }
+
+    .pick:hover {
+      background:
+        linear-gradient(180deg, rgba(39, 48, 35, 0.98), rgba(29, 36, 26, 0.94));
+      box-shadow: inset 0 0 0 1px rgba(204, 179, 122, 0.14), 0 0 0 1px rgba(143, 165, 111, 0.08);
+    }
+
+    .pick:hover::after {
+      opacity: 1;
+    }
+
+    .pick-number {
+      color: rgba(231, 221, 200, 0.90);
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      opacity: 0.88;
+    }
+
+    .pick-content {
+      position: absolute;
+      inset: 0;
+      padding: 26px 8px 8px;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .pick-player {
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+    }
+
+    .pick-player-name {
+      font-size: 0.72rem;
+      line-height: 1.2;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: normal;
+      word-break: break-word;
+      text-wrap: balance;
+    }
+
+    .pick-player-meta {
+      font-size: 0.62rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .pick-trade-indicator {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      min-width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(204, 179, 122, 0.86);
+      box-shadow: 0 0 0 4px rgba(204, 179, 122, 0.08);
+    }
+
+    .pick.active {
+      background:
+        linear-gradient(180deg, rgba(72, 93, 56, 0.98), rgba(50, 66, 39, 0.96));
+      box-shadow:
+        inset 0 0 0 1px rgba(204, 179, 122, 0.20),
+        inset 0 0 0 999px rgba(143, 165, 111, 0.14),
+        0 0 0 1px rgba(143, 165, 111, 0.08);
+    }
+
+    .pick.hovered,
+    .team-header.hovered + .pick {
+      box-shadow: inset 0 0 0 999px rgba(204, 179, 122, 0.03);
+    }
+
+    .pick.hovered {
+      background:
+        linear-gradient(180deg, rgba(40, 49, 36, 0.97), rgba(29, 35, 27, 0.93));
+      box-shadow:
+        inset 0 0 0 1px rgba(204, 179, 122, 0.10),
+        inset 0 0 0 999px rgba(204, 179, 122, 0.03);
+    }
+
+    .pick.active .pick-number {
+      color: #f0e6d2;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.24);
+    }
+
+    .pick.selected {
+      background:
+        linear-gradient(180deg, rgba(92, 78, 45, 0.98), rgba(60, 50, 29, 0.96));
+      box-shadow:
+        inset 0 0 0 1px rgba(204, 179, 122, 0.30),
+        0 0 0 1px rgba(204, 179, 122, 0.12),
+        0 0 18px rgba(204, 179, 122, 0.14);
+    }
+
+    .pick.trade-team {
+      box-shadow:
+        inset 0 0 0 999px rgba(204, 179, 122, 0.045),
+        inset 0 0 0 1px rgba(204, 179, 122, 0.06);
+    }
+
+    .pick.trade-drop-target {
+      box-shadow:
+        inset 0 0 0 2px rgba(204, 179, 122, 0.22),
+        inset 0 0 0 999px rgba(204, 179, 122, 0.06);
+    }
+
+    .pick.actual-trade {
+      box-shadow:
+        inset 0 0 0 1px rgba(204, 179, 122, 0.18),
+        0 0 0 1px rgba(204, 179, 122, 0.08);
+    }
+
+    .pick.projected-trade {
+      box-shadow:
+        inset 0 0 0 1px rgba(204, 179, 122, 0.20),
+        0 0 0 1px rgba(204, 179, 122, 0.12);
+      outline: 1px dashed rgba(204, 179, 122, 0.26);
+      outline-offset: -4px;
+    }
+
+    .pick.active.projected-trade,
+    .pick.hovered.projected-trade,
+    .pick.selected.projected-trade,
+    .pick.trade-team.projected-trade,
+    .pick.trade-drop-target.projected-trade {
+      outline-color: rgba(204, 179, 122, 0.30);
+    }
+
+    .pick.current-pick {
+      box-shadow:
+        inset 0 0 0 1px rgba(204, 179, 122, 0.28),
+        0 0 0 1px rgba(204, 179, 122, 0.10),
+        0 0 20px rgba(204, 179, 122, 0.10);
+      animation: currentPickPulse 2.8s ease-in-out infinite;
+    }
+
+    @keyframes currentPickPulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 0 1px rgba(204, 179, 122, 0.24),
+          0 0 0 1px rgba(204, 179, 122, 0.08),
+          0 0 12px rgba(204, 179, 122, 0.08);
+      }
+
+      50% {
+        box-shadow:
+          inset 0 0 0 1px rgba(204, 179, 122, 0.36),
+          0 0 0 1px rgba(204, 179, 122, 0.12),
+          0 0 22px rgba(204, 179, 122, 0.16);
+      }
+    }
+
+    @keyframes headerShift {
+      0% {
+        background-position: 0% 50%, 0% 0%;
+      }
+
+      100% {
+        background-position: 100% 50%, 0% 0%;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .topbar-actions {
+        flex-wrap: wrap;
+        justify-content: stretch;
+      }
+
+      .content,
+      .content.trade-panel-open {
+        grid-template-columns: 1fr;
+      }
+
+      .trade-sidebar {
+        position: relative;
+        top: auto;
+        height: auto;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+      }
+
+      .content:not(.trade-panel-open) .trade-sidebar {
+        min-height: 44px;
+      }
+
+      .trade-sidebar-rail {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      .trade-action-row {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        top: auto;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      body {
+        padding: 8px;
+      }
+
+      .board-shell {
+        padding: 8px;
+      }
+
+      .team-name {
+        font-size: 0.74rem;
+      }
+
+      .pick-number {
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="topbar">
+      <div class="topbar-copy">
+        <h1>Guby Mock Draft</h1>
+      </div>
+      <div class="topbar-actions">
+        <div class="snapshot-dropdown" id="mockSnapshotDropdown">
+          <button class="snapshot-trigger" id="mockSnapshotTrigger" type="button" aria-haspopup="true" aria-expanded="false">
+            <span class="snapshot-trigger-label" id="mockSnapshotLabel">Saved mocks</span>
+            <svg class="snapshot-trigger-caret" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2.25 4.5 6 8.25 9.75 4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+          <div class="snapshot-menu" id="mockSnapshotMenu" role="menu" aria-label="Saved mocks"></div>
+        </div>
+        <button class="trade-launch" id="undoDraftButton" type="button">Undo Pick</button>
+        <button class="trade-launch" id="clearBoardButton" type="button">Clear Board</button>
+        <button class="trade-launch" id="tradeLaunch" type="button">Make a Trade</button>
+      </div>
+    </section>
+
+    <section class="content sidebar-collapsed" id="content">
+      <aside class="sidebar" aria-label="Draft side panels">
+        <section class="sidebar-section sidebar-section-primary" aria-label="Team roster panel">
+          <div class="sidebar-header sidebar-header-clickable" id="rosterHeader">
+            <h2 class="sidebar-title">Team Roster</h2>
+          </div>
+          <div class="sidebar-body" id="rosterPanel"></div>
+        </section>
+
+        <section class="sidebar-section sidebar-section-secondary" aria-label="Best players available panel">
+          <div class="sidebar-header">
+            <h2 class="sidebar-title">Best Players Available</h2>
+          </div>
+          <div class="sidebar-body">
+            <div id="bestAvailablePanel"></div>
+          </div>
+        </section>
+        <div class="sidebar-rail" id="sidebarRail" aria-label="Expand sidebar"></div>
+      </aside>
+
+      <section class="board-shell">
+        <div class="board-wrap">
+          <div class="board" id="board"></div>
+        </div>
+      </section>
+
+      <aside class="trade-sidebar" aria-label="Trade builder panel">
+        <div class="trade-sidebar-panel">
+          <div class="trade-sidebar-header">
+            <button class="trade-sidebar-title trade-sidebar-title-button" id="tradeClose" type="button">Trade</button>
+          </div>
+          <div class="trade-sidebar-body" id="tradeSidebarBody"></div>
+        </div>
+        <div class="trade-sidebar-rail" id="tradeSidebarRail" aria-label="Open trade panel"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="./guby-mock-draft-rankings.js"></script>
+  <script src="./guby-pick-values.js"></script>
+  <script>
+    const defaultTeams = [
+      { id: "atlanta", name: "Lucas" },
+      { id: "boston", name: "Lenny" },
+      { id: "chicago", name: "Ale" },
+      { id: "dallas", name: "Alec" },
+      { id: "denver", name: "Mike" },
+      { id: "houston", name: "John" },
+      { id: "los-angeles", name: "Kusche" },
+      { id: "miami", name: "Sam" },
+      { id: "new-york", name: "Sebi" },
+      { id: "philadelphia", name: "Danny" },
+      { id: "seattle", name: "Gort" },
+      { id: "toronto", name: "Chucho" }
+    ];
+    const storageKeys = {
+      teams: "guby-mock-draft-teams-v1",
+      picks: "guby-mock-draft-picks-v1",
+      mockSnapshots: "guby-mock-draft-snapshots-v1"
+    };
+    const maxStoredMockSnapshots = 75;
+    const rounds = 15;
+    const board = document.getElementById("board");
+    const content = document.getElementById("content");
+    const boardShell = document.querySelector(".board-shell");
+    const sidebar = document.querySelector(".sidebar");
+    const tradeSidebar = document.querySelector(".trade-sidebar");
+    const rosterPanel = document.getElementById("rosterPanel");
+    const mockSnapshotDropdown = document.getElementById("mockSnapshotDropdown");
+    const mockSnapshotTrigger = document.getElementById("mockSnapshotTrigger");
+    const mockSnapshotLabel = document.getElementById("mockSnapshotLabel");
+    const mockSnapshotMenu = document.getElementById("mockSnapshotMenu");
+    const undoDraftButton = document.getElementById("undoDraftButton");
+    const clearBoardButton = document.getElementById("clearBoardButton");
+    const tradeLaunch = document.getElementById("tradeLaunch");
+    const tradeClose = document.getElementById("tradeClose");
+    const tradeSidebarBody = document.getElementById("tradeSidebarBody");
+    const tradeSidebarRail = document.getElementById("tradeSidebarRail");
+    const bestAvailablePanel = document.getElementById("bestAvailablePanel");
+    const rosterHeader = document.getElementById("rosterHeader");
+    const sidebarRail = document.getElementById("sidebarRail");
+    const rosterSlots = ["QB", "RB", "WR", "TE", "DEF"];
+    const rankingsData = window.GUBY_RANKINGS_DATA || {
+      source: "FantasyPros",
+      accessedAtIso: null,
+      positionOrder: ["QB", "RB", "WR", "TE", "DEF"],
+      overall: {
+        source: "FantasyPros",
+        sourceUrl: "",
+        scoring: "Half PPR",
+        rankingType: "Overall",
+        playerCount: 0,
+        updatedLabel: "Unavailable",
+        sourceAccessedAt: null,
+        rankings: []
+      },
+      byPosition: {}
+    };
+    const pickValueTable = window.GUBY_PICK_VALUE_TABLE || { byPick: {}, rows: [] };
+    const bestAvailablePositionOrder = Array.isArray(rankingsData.positionOrder) && rankingsData.positionOrder.length
+      ? rankingsData.positionOrder
+      : ["QB", "RB", "WR", "TE", "DEF"];
+    const probabilityPerspectiveTeamId = "atlanta";
+    const probabilityEngineConfig = {
+      sigmaFloor: 2.5,
+      tierPressureAlpha: 0.3,
+      runMomentumBeta: 0.22,
+      scarcityGamma: 0.16,
+      scarcityMaxMultiplier: 1.3,
+      proximityDelta: 0.1,
+      recentWindowSize: 10,
+      starterTargets: { QB: 1, RB: 2, WR: 2, TE: 1, DEF: 1 },
+      benchTargets: { QB: 1, RB: 2, WR: 2, TE: 1, DEF: 0 }
+    };
+    const optimalPickConfig = {
+      topCandidateCount: 30,
+      tierBonusByTier: {
+        1: 0.15,
+        2: 0.10,
+        3: 0.05
+      },
+      positionWeight: {
+        RB: 1.25,
+        WR: 1.20,
+        QB: 0.95,
+        TE: 0.85,
+        DEF: 0.75
+      }
+    };
+
+    function safeReadStorage(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function persistTeams() {
+      localStorage.setItem(storageKeys.teams, JSON.stringify(teams));
+    }
+
+    function persistActualPicks() {
+      localStorage.setItem(storageKeys.picks, JSON.stringify(actualPicks));
+    }
+
+    function loadMockSnapshots() {
+      const saved = safeReadStorage(storageKeys.mockSnapshots);
+      if (!Array.isArray(saved)) {
+        return [];
+      }
+
+      return saved
+        .filter((snapshot) => (
+          snapshot
+          && typeof snapshot.id === "string"
+          && Array.isArray(snapshot.teamIds)
+          && Array.isArray(snapshot.picks)
+        ))
+        .slice(0, maxStoredMockSnapshots);
+    }
+
+    function persistMockSnapshots() {
+      localStorage.setItem(storageKeys.mockSnapshots, JSON.stringify(mockSnapshots));
+    }
+
+    function formatSnapshotLabel(date) {
+      return `Mock ${date.toLocaleString([], {
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      })}`;
+    }
+
+    function cloneDraftedPlayer(player) {
+      return player
+        ? {
+          id: player.id || null,
+          name: player.name,
+          pos: player.pos,
+          team: player.team || ""
+        }
+        : null;
+    }
+
+    function clonePickForStorage(pick) {
+      return {
+        ...pick,
+        drafted_player: cloneDraftedPlayer(pick.drafted_player)
+      };
+    }
+
+    function getSnapshotMetaLabel(snapshot) {
+      const draftedCount = snapshot.picks.filter((pick) => pick.drafted_player).length;
+      return `${draftedCount} picks made`;
+    }
+
+    function closeMockSnapshotMenu() {
+      mockSnapshotDropdown.classList.remove("open");
+      mockSnapshotTrigger.setAttribute("aria-expanded", "false");
+    }
+
+    function openMockSnapshotMenu() {
+      if (!mockSnapshots.length) {
+        return;
+      }
+      mockSnapshotDropdown.classList.add("open");
+      mockSnapshotTrigger.setAttribute("aria-expanded", "true");
+    }
+
+    function toggleMockSnapshotMenu() {
+      if (mockSnapshotDropdown.classList.contains("open")) {
+        closeMockSnapshotMenu();
+        return;
+      }
+      openMockSnapshotMenu();
+    }
+
+    function saveMockSnapshot() {
+      const now = new Date();
+      const snapshot = {
+        id: `mock-${now.getTime()}`,
+        label: formatSnapshotLabel(now),
+        createdAtIso: now.toISOString(),
+        teamIds: teams.map((team) => team.id),
+        picks: actualPicks.map(clonePickForStorage)
+      };
+
+      mockSnapshots = [snapshot, ...mockSnapshots].slice(0, maxStoredMockSnapshots);
+      persistMockSnapshots();
+      renderMockSnapshotMenu(snapshot.id);
+    }
+
+    function renderMockSnapshotMenu(selectedId = "") {
+      const activeSnapshot = mockSnapshots.find((snapshot) => snapshot.id === selectedId) || null;
+      mockSnapshotLabel.textContent = activeSnapshot?.label || "Saved mocks";
+      mockSnapshotTrigger.disabled = !mockSnapshots.length;
+
+      if (!mockSnapshots.length) {
+        mockSnapshotMenu.innerHTML = '<div class="snapshot-empty">No saved mocks yet.</div>';
+        closeMockSnapshotMenu();
+        return;
+      }
+
+      mockSnapshotMenu.innerHTML = mockSnapshots.map((snapshot) => `
+        <div class="snapshot-item${snapshot.id === selectedId ? " active" : ""}">
+          <button class="snapshot-load-button" type="button" data-snapshot-load="${escapeHtml(snapshot.id)}" role="menuitem">
+            <span class="snapshot-item-label">${escapeHtml(snapshot.label)}</span>
+            <span class="snapshot-item-meta">${escapeHtml(getSnapshotMetaLabel(snapshot))}</span>
+          </button>
+          <button class="snapshot-delete-button" type="button" data-snapshot-delete="${escapeHtml(snapshot.id)}" aria-label="Delete ${escapeHtml(snapshot.label)}">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    function loadMockSnapshot(snapshotId) {
+      const snapshot = mockSnapshots.find((entry) => entry.id === snapshotId);
+      if (!snapshot) {
+        renderMockSnapshotMenu();
+        return;
+      }
+
+      const defaultTeamMap = new Map(defaultTeams.map((team) => [team.id, team]));
+      const orderedTeamIds = snapshot.teamIds.filter((teamId) => defaultTeamMap.has(teamId));
+      if (orderedTeamIds.length === defaultTeams.length) {
+        teams = orderedTeamIds.map((teamId) => ({ ...defaultTeamMap.get(teamId) }));
+      } else {
+        teams = defaultTeams.map((team) => ({ ...team }));
+      }
+
+      actualPicks = syncPicksToTeamOrder(snapshot.picks, teams).map(clonePickForStorage);
+      projectedPicks = null;
+      actualTradeHistory = [];
+      projectedTradeHistory = [];
+      resetTradeBuilderDrafting();
+      tradeBuilderTeamIds = [];
+      activeTeamId = null;
+      persistTeams();
+      persistActualPicks();
+      renderMockSnapshotMenu(snapshot.id);
+      closeMockSnapshotMenu();
+      renderAll();
+    }
+
+    function deleteMockSnapshot(snapshotId) {
+      const snapshotIndex = mockSnapshots.findIndex((entry) => entry.id === snapshotId);
+      if (snapshotIndex === -1) {
+        return;
+      }
+
+      mockSnapshots = mockSnapshots.filter((entry) => entry.id !== snapshotId);
+      persistMockSnapshots();
+
+      const nextActiveSnapshot = mockSnapshots[Math.min(snapshotIndex, mockSnapshots.length - 1)] || null;
+      renderMockSnapshotMenu(nextActiveSnapshot?.id || "");
+    }
+
+    function makePickId(round, pickNumber) {
+      return `${round}.${String(pickNumber).padStart(2, "0")}`;
+    }
+
+    function displayPickNumber(round, pickNumber) {
+      return `${round}.${pickNumber}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function toFiniteNumber(value, fallback = 0) {
+      const parsed = typeof value === "number" ? value : Number.parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    }
+
+    function formatSignedPercent(value) {
+      const rounded = Math.round(value * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function getRoundDraftSlotIndices(round, totalTeams) {
+      return round % 2 === 1
+        ? Array.from({ length: totalTeams }, (_, index) => index)
+        : Array.from({ length: totalTeams }, (_, index) => totalTeams - 1 - index);
+    }
+
+    function getRoundPickNumber(round, slotIndex, totalTeams) {
+      return round % 2 === 1 ? slotIndex + 1 : totalTeams - slotIndex;
+    }
+
+    function createDefaultPicks(teamList) {
+      const picks = [];
+
+      for (let round = 1; round <= rounds; round += 1) {
+        getRoundDraftSlotIndices(round, teamList.length).forEach((slotIndex) => {
+          const team = teamList[slotIndex];
+          picks.push({
+            id: makePickId(round, slotIndex + 1),
+            round,
+            pick_number: getRoundPickNumber(round, slotIndex, teamList.length),
+            original_owner: team.id,
+            current_owner: team.id,
+            drafted_player: null
+          });
+        });
+      }
+
+      return picks;
+    }
+
+    function syncPicksToTeamOrder(existingPicks, teamList) {
+      const existingMap = new Map((existingPicks || []).map((pick) => [pick.id, pick]));
+      const nextPicks = [];
+
+      for (let round = 1; round <= rounds; round += 1) {
+        getRoundDraftSlotIndices(round, teamList.length).forEach((slotIndex) => {
+          const team = teamList[slotIndex];
+          const id = makePickId(round, slotIndex + 1);
+          const existing = existingMap.get(id);
+
+          if (!existing) {
+            nextPicks.push({
+              id,
+              round,
+              pick_number: getRoundPickNumber(round, slotIndex, teamList.length),
+              original_owner: team.id,
+              current_owner: team.id,
+              drafted_player: null
+            });
+            return;
+          }
+
+          const wasTraded = existing.current_owner !== existing.original_owner;
+          nextPicks.push({
+            ...existing,
+            id,
+            round,
+            pick_number: getRoundPickNumber(round, slotIndex, teamList.length),
+            original_owner: team.id,
+            current_owner: wasTraded ? existing.current_owner : team.id,
+            drafted_player: existing.drafted_player || null
+          });
+        });
+      }
+
+      return nextPicks;
+    }
+
+    function loadTeams() {
+      const saved = safeReadStorage(storageKeys.teams);
+      if (!Array.isArray(saved) || saved.length !== defaultTeams.length) {
+        return defaultTeams.map((team) => ({ ...team }));
+      }
+
+      const valid = saved.every((team) => typeof team?.id === "string");
+      if (!valid) {
+        return defaultTeams.map((team) => ({ ...team }));
+      }
+
+      const defaultTeamMap = new Map(defaultTeams.map((team) => [team.id, team]));
+      const savedIds = saved.map((team) => team.id).filter((teamId) => defaultTeamMap.has(teamId));
+      if (savedIds.length !== defaultTeams.length || new Set(savedIds).size !== defaultTeams.length) {
+        return defaultTeams.map((team) => ({ ...team }));
+      }
+
+      return savedIds.map((teamId) => ({ ...defaultTeamMap.get(teamId) }));
+    }
+
+    function loadActualPicks(teamList) {
+      const saved = safeReadStorage(storageKeys.picks);
+      if (!Array.isArray(saved)) {
+        return createDefaultPicks(teamList);
+      }
+
+      return syncPicksToTeamOrder(saved, teamList);
+    }
+
+    let teams = loadTeams();
+    let actualPicks = loadActualPicks(teams);
+    let projectedPicks = null;
+    let activeTeamId = null;
+    let dragTeamId = null;
+    let dropTarget = null;
+    let tradeBuilderOpen = false;
+    let tradeBuilderMode = "actual";
+    let tradeBuilderTeamIds = [];
+    let tradeBuilderSelectedPickIds = [];
+    let tradeBuilderAssignments = {};
+    let tradeDraggedPickIds = [];
+    let tradeDropTeamId = null;
+    let actualTradeHistory = [];
+    let projectedTradeHistory = [];
+    let bestAvailableViewMode = "overall";
+    let bestAvailableSelectedPositions = [];
+    let mockSnapshots = loadMockSnapshots();
+
+    function getViewPicks() {
+      return tradeBuilderMode === "projected" && projectedPicks ? projectedPicks : actualPicks;
+    }
+
+    function getPickMap(picks) {
+      return new Map(picks.map((pick) => [pick.id, pick]));
+    }
+
+    function normalizeRosterPosition(position) {
+      return position === "DST" ? "DEF" : position;
+    }
+
+    function getDraftedPlayerKey(player) {
+      if (!player) {
+        return null;
+      }
+
+      return player.id ? `id:${player.id}` : `name:${player.name}`;
+    }
+
+    function getDraftedPlayerKeys() {
+      return new Set(
+        actualPicks
+          .map((pick) => getDraftedPlayerKey(pick.drafted_player))
+          .filter(Boolean)
+      );
+    }
+
+    function getCurrentActualPick() {
+      return actualPicks.find((pick) => !pick.drafted_player) || null;
+    }
+
+    function getAvailablePositionOptions(rankings) {
+      const presentPositions = new Set(
+        rankings
+          .map((player) => normalizeRosterPosition(player.pos))
+          .filter((position) => bestAvailablePositionOrder.includes(position))
+      );
+
+      return bestAvailablePositionOrder.filter((position) => presentPositions.has(position));
+    }
+
+    function getNormalizedRankings(list) {
+      return (Array.isArray(list) ? list : [])
+        .map((player) => ({
+          ...player,
+          pos: normalizeRosterPosition(player.pos)
+        }))
+        .filter((player) => bestAvailablePositionOrder.includes(player.pos));
+    }
+
+    function getOverallBestAvailableRankings() {
+      return getNormalizedRankings(rankingsData.overall?.rankings);
+    }
+
+    function getPositionDataset(position) {
+      return rankingsData.byPosition?.[position] || null;
+    }
+
+    function getPositionBestAvailableRankings(selectedPositions) {
+      const positionsToUse = selectedPositions.length ? selectedPositions : bestAvailablePositionOrder;
+      const combined = positionsToUse.flatMap((position) => {
+        const dataset = getPositionDataset(position);
+        return getNormalizedRankings(dataset?.rankings).map((player) => ({
+          ...player,
+          datasetPosition: position,
+          positionTier: player.overallTier ?? null
+        }));
+      });
+
+      return combined.sort((left, right) => {
+        const positionDelta = bestAvailablePositionOrder.indexOf(left.pos) - bestAvailablePositionOrder.indexOf(right.pos);
+        if (positionDelta !== 0) {
+          return positionDelta;
+        }
+
+        return Number(left.rank) - Number(right.rank);
+      });
+    }
+
+    function getTargetTeamIdForProbability() {
+      return probabilityPerspectiveTeamId;
+    }
+
+    function getAbsoluteDraftPicks(picks) {
+      return [...picks].sort((left, right) => left.round - right.round || left.pick_number - right.pick_number);
+    }
+
+    function getAbsolutePickNumberById(pickId, picks = actualPicks) {
+      const absolutePicks = getAbsoluteDraftPicks(picks);
+      const index = absolutePicks.findIndex((pick) => pick.id === pickId);
+      return index === -1 ? null : index + 1;
+    }
+
+    function getPickValuePercentByAbsolutePick(absolutePickNumber) {
+      if (!absolutePickNumber) {
+        return 0;
+      }
+
+      return toFiniteNumber(pickValueTable.byPick?.[absolutePickNumber], 0);
+    }
+
+    function getPickValueScoreByAbsolutePick(absolutePickNumber) {
+      const percent = getPickValuePercentByAbsolutePick(absolutePickNumber);
+      if (!percent) {
+        return 0;
+      }
+
+      return Math.max(1, Math.round(percent * 100));
+    }
+
+    function getPickValueScore(pick, picks = actualPicks) {
+      return getPickValueScoreByAbsolutePick(getAbsolutePickNumberById(pick.id, picks));
+    }
+
+    function formatTradeValue(value) {
+      return String(Math.round(value));
+    }
+
+    function buildTradeValueSummary(teamIds, summaryByTeam) {
+      const totals = teamIds.map((teamId) => {
+        const team = getTeamById(teamId);
+        const picks = summaryByTeam.get(teamId) || [];
+        const totalValue = picks.reduce((sum, pick) => sum + getPickValueScore(pick), 0);
+        return {
+          teamId,
+          teamName: team ? team.name : teamId,
+          totalValue
+        };
+      });
+
+      const sortedTotals = [...totals].sort((left, right) => right.totalValue - left.totalValue);
+      const winner = sortedTotals[0] || null;
+      const runnerUp = sortedTotals[1] || null;
+      const scoreboard = totals.map((entry) => `${entry.teamName} ${formatTradeValue(entry.totalValue)}`).join(" - ");
+
+      if (!winner) {
+        return {
+          totals,
+          scoreboard,
+          verdict: "Select picks to compare trade value."
+        };
+      }
+
+      if (!runnerUp || winner.totalValue === runnerUp.totalValue) {
+        return {
+          totals,
+          scoreboard,
+          verdict: "Trade value is even right now."
+        };
+      }
+
+      const edge = winner.totalValue - runnerUp.totalValue;
+      return {
+        totals,
+        scoreboard,
+        verdict: `${winner.teamName} wins this trade with ${formatSignedPercent(edge)}% more value received.`
+      };
+    }
+
+    function getAbsolutePickOrder(picks) {
+      return getAbsoluteDraftPicks(picks).map((pick) => pick.current_owner);
+    }
+
+    function getCurrentAbsolutePickIndex(picks) {
+      const absolutePicks = getAbsoluteDraftPicks(picks);
+      const index = absolutePicks.findIndex((pick) => !pick.drafted_player);
+      return index === -1 ? -1 : index + 1;
+    }
+
+    function getNextPickContext(picks, targetTeamId) {
+      const absolutePicks = getAbsoluteDraftPicks(picks);
+      const currentIndex = absolutePicks.findIndex((pick) => !pick.drafted_player);
+      if (currentIndex === -1) {
+        return null;
+      }
+
+      const currentAbsoluteIndex = currentIndex + 1;
+      const currentPick = absolutePicks[currentIndex];
+      const nextPickIndex = absolutePicks.findIndex((pick, index) => (
+        index >= currentIndex && pick.current_owner === targetTeamId
+      ));
+
+      if (nextPickIndex === -1) {
+        return null;
+      }
+
+      const nextAbsoluteIndex = nextPickIndex + 1;
+      const windowStart = currentPick.current_owner === targetTeamId
+        ? currentAbsoluteIndex + 1
+        : currentAbsoluteIndex;
+      const windowEnd = nextAbsoluteIndex - 1;
+
+      return {
+        currentAbsoluteIndex,
+        nextAbsoluteIndex,
+        windowStart,
+        windowEnd,
+        currentPick,
+        absolutePicks
+      };
+    }
+
+    function buildTeamRosterState(picks) {
+      const state = new Map();
+      teams.forEach((team) => {
+        state.set(team.id, Object.fromEntries(bestAvailablePositionOrder.map((position) => [position, 0])));
+      });
+
+      picks.forEach((pick) => {
+        const draftedPosition = normalizeRosterPosition(pick.drafted_player?.pos);
+        if (!draftedPosition || !bestAvailablePositionOrder.includes(draftedPosition)) {
+          return;
+        }
+
+        const teamState = state.get(pick.current_owner);
+        if (teamState) {
+          teamState[draftedPosition] += 1;
+        }
+      });
+
+      return state;
+    }
+
+    function getLateRoundFactor(round) {
+      if (round <= 8) {
+        return 0;
+      }
+
+      return Math.min(0.3, (round - 8) * 0.05);
+    }
+
+    function getTeamNeedWeight(teamRosterState, teamId, position, round) {
+      const counts = teamRosterState.get(teamId);
+      if (!counts) {
+        return 0.15;
+      }
+
+      const starterTarget = probabilityEngineConfig.starterTargets[position] || 0;
+      const benchTarget = probabilityEngineConfig.benchTargets[position] || 0;
+      const totalCount = counts[position] || 0;
+      const starterFilled = Math.min(totalCount, starterTarget);
+      const benchCount = Math.max(0, totalCount - starterFilled);
+      let weight = 0.15;
+
+      if (starterFilled < starterTarget) {
+        weight = 1.0;
+      } else if (benchCount < benchTarget) {
+        weight = 0.4;
+      }
+
+      return weight * (1 + getLateRoundFactor(round));
+    }
+
+    function buildRecentPositionCounts(picks) {
+      const draftedSequence = getAbsoluteDraftPicks(picks)
+        .filter((pick) => pick.drafted_player)
+        .slice(-probabilityEngineConfig.recentWindowSize);
+      const counts = Object.fromEntries(bestAvailablePositionOrder.map((position) => [position, 0]));
+
+      draftedSequence.forEach((pick) => {
+        const position = normalizeRosterPosition(pick.drafted_player?.pos);
+        if (position && Object.prototype.hasOwnProperty.call(counts, position)) {
+          counts[position] += 1;
+        }
+      });
+
+      return counts;
+    }
+
+    function buildTierState(players, draftedKeys) {
+      const tierState = new Map();
+
+      players.forEach((player) => {
+        if (!player.overallTier) {
+          return;
+        }
+
+        const key = `${player.pos}:${player.overallTier}`;
+        const entry = tierState.get(key) || { size: 0, remaining: 0 };
+        entry.size += 1;
+        if (!draftedKeys.has(getDraftedPlayerKey(player))) {
+          entry.remaining += 1;
+        }
+        tierState.set(key, entry);
+      });
+
+      return tierState;
+    }
+
+    function buildRemainingPlayersByPosition(players) {
+      const counts = Object.fromEntries(bestAvailablePositionOrder.map((position) => [position, 0]));
+      players.forEach((player) => {
+        if (Object.prototype.hasOwnProperty.call(counts, player.pos)) {
+          counts[player.pos] += 1;
+        }
+      });
+      return counts;
+    }
+
+    function buildTeamsNeedingByPosition(teamRosterState) {
+      const counts = Object.fromEntries(bestAvailablePositionOrder.map((position) => [position, 0]));
+
+      teams.forEach((team) => {
+        bestAvailablePositionOrder.forEach((position) => {
+          const teamCounts = teamRosterState.get(team.id) || {};
+          const starterTarget = probabilityEngineConfig.starterTargets[position] || 0;
+          const benchTarget = probabilityEngineConfig.benchTargets[position] || 0;
+          const totalCount = teamCounts[position] || 0;
+          if (totalCount < starterTarget + benchTarget) {
+            counts[position] += 1;
+          }
+        });
+      });
+
+      return counts;
+    }
+
+    function buildPlayerDistribution(player, totalPickCount) {
+      const mean = toFiniteNumber(player.averageRank, toFiniteNumber(player.rank, totalPickCount));
+      const sigma = Math.max(toFiniteNumber(player.standardDeviation, probabilityEngineConfig.sigmaFloor), probabilityEngineConfig.sigmaFloor);
+      const bestPick = Math.max(1, Math.floor(toFiniteNumber(player.bestRank, mean)));
+      const worstPick = Math.min(totalPickCount, Math.ceil(toFiniteNumber(player.worstRank, mean)));
+      const weights = new Array(totalPickCount + 1).fill(0);
+      let normalizer = 0;
+
+      for (let pickNumber = bestPick; pickNumber <= worstPick; pickNumber += 1) {
+        const zScore = (pickNumber - mean) / sigma;
+        const weight = Math.exp(-0.5 * zScore * zScore);
+        weights[pickNumber] = weight;
+        normalizer += weight;
+      }
+
+      if (!normalizer) {
+        weights[Math.min(totalPickCount, Math.max(1, Math.round(mean)))] = 1;
+        normalizer = 1;
+      }
+
+      for (let pickNumber = 1; pickNumber <= totalPickCount; pickNumber += 1) {
+        weights[pickNumber] /= normalizer;
+      }
+
+      return { mean, sigma, bestPick, worstPick, weights };
+    }
+
+    function getTierMultiplier(player, tierState) {
+      if (!player.overallTier) {
+        return 1;
+      }
+
+      const entry = tierState.get(`${player.pos}:${player.overallTier}`);
+      if (!entry || !entry.size) {
+        return 1;
+      }
+
+      const scarcity = 1 - entry.remaining / entry.size;
+      return 1 + probabilityEngineConfig.tierPressureAlpha * scarcity;
+    }
+
+    function getRunMultiplier(position, recentPositionCounts) {
+      const runRatio = (recentPositionCounts[position] || 0) / probabilityEngineConfig.recentWindowSize;
+      return 1 + probabilityEngineConfig.runMomentumBeta * runRatio;
+    }
+
+    function getScarcityMultiplier(position, remainingPlayersByPosition, teamsNeedingByPosition) {
+      const remainingPlayers = Math.max(1, remainingPlayersByPosition[position] || 0);
+      const teamsNeeding = teamsNeedingByPosition[position] || 0;
+      const scarcityRatio = teamsNeeding / remainingPlayers;
+      return Math.min(
+        probabilityEngineConfig.scarcityMaxMultiplier,
+        1 + probabilityEngineConfig.scarcityGamma * scarcityRatio
+      );
+    }
+
+    function getProximityMultiplier(pickNumber, distribution) {
+      const lateDistance = Math.max(pickNumber - distribution.mean, 0);
+      const multiplier = 1 - probabilityEngineConfig.proximityDelta * (lateDistance / distribution.sigma);
+      return Math.max(0.75, multiplier);
+    }
+
+    function buildProbabilityEngineContext(allPlayers, availablePlayers) {
+      const targetTeamId = getTargetTeamIdForProbability();
+      const nextPickContext = getNextPickContext(actualPicks, targetTeamId);
+      if (!nextPickContext) {
+        return null;
+      }
+
+      const draftedKeys = getDraftedPlayerKeys();
+      const teamRosterState = buildTeamRosterState(actualPicks);
+      const recentPositionCounts = buildRecentPositionCounts(actualPicks);
+      const tierState = buildTierState(allPlayers, draftedKeys);
+      const remainingPlayersByPosition = buildRemainingPlayersByPosition(availablePlayers);
+      const teamsNeedingByPosition = buildTeamsNeedingByPosition(teamRosterState);
+
+      return {
+        targetTeamId,
+        nextPickContext,
+        teamRosterState,
+        recentPositionCounts,
+        tierState,
+        remainingPlayersByPosition,
+        teamsNeedingByPosition,
+        pickOrder: getAbsolutePickOrder(actualPicks)
+      };
+    }
+
+    function computePlayerAvailabilityProbability(player, context) {
+      if (!context) {
+        return null;
+      }
+
+      const { nextPickContext, pickOrder, teamRosterState, recentPositionCounts, tierState, remainingPlayersByPosition, teamsNeedingByPosition } = context;
+      const totalPickCount = pickOrder.length;
+      const distribution = buildPlayerDistribution(player, totalPickCount);
+
+      if (nextPickContext.nextAbsoluteIndex < distribution.bestPick) {
+        return 0.99;
+      }
+      if (nextPickContext.nextAbsoluteIndex > distribution.worstPick) {
+        return 0.01;
+      }
+
+      const adjustedWeights = new Array(totalPickCount + 1).fill(0);
+      let adjustedNormalizer = 0;
+      const tierMultiplier = getTierMultiplier(player, tierState);
+      const runMultiplier = getRunMultiplier(player.pos, recentPositionCounts);
+      const scarcityMultiplier = getScarcityMultiplier(player.pos, remainingPlayersByPosition, teamsNeedingByPosition);
+
+      for (let absolutePick = 1; absolutePick <= totalPickCount; absolutePick += 1) {
+        const baseWeight = distribution.weights[absolutePick];
+        if (!baseWeight) {
+          continue;
+        }
+
+        const pick = nextPickContext.absolutePicks[absolutePick - 1];
+        const needMultiplier = getTeamNeedWeight(teamRosterState, pick.current_owner, player.pos, pick.round);
+        const proximityMultiplier = getProximityMultiplier(absolutePick, distribution);
+        const adjustedWeight = baseWeight
+          * needMultiplier
+          * tierMultiplier
+          * runMultiplier
+          * scarcityMultiplier
+          * proximityMultiplier;
+
+        adjustedWeights[absolutePick] = adjustedWeight;
+        adjustedNormalizer += adjustedWeight;
+      }
+
+      if (!adjustedNormalizer) {
+        return 0.5;
+      }
+
+      let takenProbability = 0;
+      const windowStart = Math.max(1, nextPickContext.windowStart);
+      const windowEnd = Math.max(0, nextPickContext.windowEnd);
+      for (let absolutePick = windowStart; absolutePick <= windowEnd; absolutePick += 1) {
+        takenProbability += adjustedWeights[absolutePick] / adjustedNormalizer;
+      }
+
+      return Math.max(0, Math.min(1, 1 - takenProbability));
+    }
+
+    function buildAvailabilityProbabilities(players, allPlayers = players) {
+      const context = buildProbabilityEngineContext(allPlayers, players);
+      const probabilities = new Map();
+      if (!context) {
+        return probabilities;
+      }
+
+      players.forEach((player) => {
+        probabilities.set(
+          getDraftedPlayerKey(player),
+          computePlayerAvailabilityProbability(player, context)
+        );
+      });
+
+      return probabilities;
+    }
+
+    function formatAvailabilityProbability(probability) {
+      if (typeof probability !== "number" || Number.isNaN(probability)) {
+        return "";
+      }
+
+      return `${Math.round(probability * 100)}% available`;
+    }
+
+    function compute_upside(player, upsideStats) {
+      const projectionProxy = -toFiniteNumber(player.averageRank, toFiniteNumber(player.rank, 0));
+      const ceilingProxy = -toFiniteNumber(player.bestRank, toFiniteNumber(player.rank, 0));
+      const rawUpside = ceilingProxy - projectionProxy;
+      const normalizedUpside = upsideStats.range > 0
+        ? (rawUpside - upsideStats.min) / upsideStats.range
+        : 0.5;
+      let upsideMultiplier = 1 + (0.25 * normalizedUpside);
+      if (player.pos === "WR") {
+        upsideMultiplier *= 1.1;
+      }
+
+      return {
+        rawUpside,
+        upsideNorm: Math.max(0, Math.min(1, normalizedUpside)),
+        upsideMultiplier,
+        replacementPenalty: 1 - Math.max(0, Math.min(1, normalizedUpside))
+      };
+    }
+
+    function compute_player_value(player, projectionStats) {
+      const projectionProxy = -toFiniteNumber(player.averageRank, toFiniteNumber(player.rank, 0));
+      const projectionNorm = projectionStats.stdDev
+        ? (projectionProxy - projectionStats.mean) / projectionStats.stdDev
+        : 0;
+      const tierBonus = optimalPickConfig.tierBonusByTier[toFiniteNumber(player.overallTier, 0)] || 0;
+      return projectionNorm + tierBonus;
+    }
+
+    function getCurrentRoundNumber() {
+      return getCurrentActualPick()?.round || 1;
+    }
+
+    function getTeamNeedMultiplierForPosition(teamRosterState, teamId, position) {
+      const counts = teamRosterState.get(teamId);
+      if (!counts) {
+        return 1;
+      }
+
+      const starterTarget = probabilityEngineConfig.starterTargets[position] || 0;
+      const totalCount = counts[position] || 0;
+      if (totalCount < starterTarget) {
+        return 1.3;
+      }
+      if (totalCount === starterTarget) {
+        return 1.0;
+      }
+      return 0.6;
+    }
+
+    function getPositionWeight(position, round) {
+      return optimalPickConfig.positionWeight[position] || 1;
+    }
+
+    function getCliffMultiplier(player, tierState) {
+      if (!player.overallTier) {
+        return 1;
+      }
+
+      const tierEntry = tierState.get(`${player.pos}:${player.overallTier}`);
+      if (!tierEntry || !tierEntry.size) {
+        return 1;
+      }
+
+      const scarcity = 1 - (tierEntry.remaining / tierEntry.size);
+      let multiplier = 1 + 0.25 * scarcity;
+      if (tierEntry.remaining <= 2) {
+        multiplier *= 1.15;
+      }
+      return multiplier;
+    }
+
+    function compute_team_value(player, context) {
+      const playerValue = compute_player_value(player, context.projectionStats);
+      const upside = compute_upside(player, context.upsideStats);
+      const teamNeedMultiplier = getTeamNeedMultiplierForPosition(context.teamRosterState, context.targetTeamId, player.pos);
+      const positionWeight = getPositionWeight(player.pos, context.currentRound);
+      const cliffMultiplier = getCliffMultiplier(player, context.tierState);
+      let teamValue = playerValue
+        * teamNeedMultiplier
+        * positionWeight
+        * cliffMultiplier
+        * upside.upsideMultiplier;
+
+      if (context.currentRound <= 6 && [1, 2].includes(toFiniteNumber(player.overallTier, 0))) {
+        teamValue *= 1.15;
+      }
+      if (context.currentRound >= 8) {
+        teamValue *= (1 + 0.15 * upside.upsideNorm);
+      }
+      if (player.pos === "RB") {
+        teamValue *= 1.2;
+      }
+
+      return {
+        teamValue,
+        upsideNorm: upside.upsideNorm,
+        replacementPenalty: upside.replacementPenalty
+      };
+    }
+
+    function compute_EV_next(candidates, teamValueCache, availabilityProbabilities, excludedPlayerKey = null) {
+      let bestExpectedValue = -Infinity;
+
+      candidates.forEach((candidate) => {
+        const candidateKey = getDraftedPlayerKey(candidate);
+        if (candidateKey === excludedPlayerKey) {
+          return;
+        }
+
+        const teamValueEntry = teamValueCache.get(candidateKey);
+        const availability = availabilityProbabilities.get(candidateKey);
+        if (!teamValueEntry || typeof availability !== "number") {
+          return;
+        }
+
+        const replacementRetention = Math.max(0.05, 1 - teamValueEntry.replacementPenalty);
+        const expectedValue = teamValueEntry.teamValue * availability * replacementRetention;
+        if (expectedValue > bestExpectedValue) {
+          bestExpectedValue = expectedValue;
+        }
+      });
+
+      return Number.isFinite(bestExpectedValue) ? bestExpectedValue : 0;
+    }
+
+    function compute_score(player, context) {
+      const playerKey = getDraftedPlayerKey(player);
+      const teamValueEntry = context.teamValueCache.get(playerKey);
+      const teamValue = teamValueEntry ? teamValueEntry.teamValue : 0;
+      const evNextExcluding = context.selectiveRecomputeKeys.has(playerKey)
+        ? compute_EV_next(context.topCandidates, context.teamValueCache, context.availabilityProbabilities, playerKey)
+        : context.baseEvNext;
+      return teamValue - evNextExcluding;
+    }
+
+    function buildProjectionStats(players) {
+      const projectionValues = players.map((player) => -toFiniteNumber(player.averageRank, toFiniteNumber(player.rank, 0)));
+      if (!projectionValues.length) {
+        return { mean: 0, stdDev: 1 };
+      }
+
+      const mean = projectionValues.reduce((sum, value) => sum + value, 0) / projectionValues.length;
+      const variance = projectionValues.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / projectionValues.length;
+      return {
+        mean,
+        stdDev: Math.sqrt(variance) || 1
+      };
+    }
+
+    function buildUpsideStats(players) {
+      const upsideValues = players.map((player) => (
+        toFiniteNumber(player.averageRank, toFiniteNumber(player.rank, 0))
+        - toFiniteNumber(player.bestRank, toFiniteNumber(player.rank, 0))
+      ));
+      if (!upsideValues.length) {
+        return { min: 0, max: 1, range: 1 };
+      }
+
+      const min = Math.min(...upsideValues);
+      const max = Math.max(...upsideValues);
+      return {
+        min,
+        max,
+        range: max - min
+      };
+    }
+
+    function buildOptimalPickScores(visiblePlayers, allPlayers, availabilityProbabilities) {
+      if (!visiblePlayers.length) {
+        return new Map();
+      }
+
+      const context = {
+        targetTeamId: probabilityPerspectiveTeamId,
+        currentRound: getCurrentRoundNumber(),
+        teamRosterState: buildTeamRosterState(actualPicks),
+        tierState: buildTierState(allPlayers, getDraftedPlayerKeys()),
+        projectionStats: buildProjectionStats(allPlayers),
+        upsideStats: buildUpsideStats(allPlayers)
+      };
+      const teamValueCache = new Map();
+      const topCandidates = visiblePlayers.slice(0, optimalPickConfig.topCandidateCount);
+
+      topCandidates.forEach((player) => {
+        teamValueCache.set(getDraftedPlayerKey(player), compute_team_value(player, context));
+      });
+
+      const selectiveRecomputeKeys = new Set(topCandidates.map((player) => getDraftedPlayerKey(player)));
+      const baseEvNext = compute_EV_next(topCandidates, teamValueCache, availabilityProbabilities);
+      const scoreContext = {
+        ...context,
+        topCandidates,
+        teamValueCache,
+        availabilityProbabilities,
+        selectiveRecomputeKeys,
+        baseEvNext
+      };
+      const scores = new Map();
+
+      topCandidates.forEach((player) => {
+        scores.set(getDraftedPlayerKey(player), compute_score(player, scoreContext));
+      });
+
+      return scores;
+    }
+
+    function formatOptimalPickScore(score) {
+      if (typeof score !== "number" || Number.isNaN(score)) {
+        return "";
+      }
+
+      const rounded = Math.round(score * 100) / 100;
+      const sign = rounded >= 0 ? "+" : "";
+      return `Score ${sign}${rounded.toFixed(2)}`;
+    }
+
+    function getLastDraftedActualPick() {
+      for (let index = actualPicks.length - 1; index >= 0; index -= 1) {
+        if (actualPicks[index].drafted_player) {
+          return actualPicks[index];
+        }
+      }
+
+      return null;
+    }
+
+    function getTeamById(teamId) {
+      return teams.find((team) => team.id === teamId) || null;
+    }
+
+    function setProjectedFromActual() {
+      projectedPicks = actualPicks.map((pick) => ({ ...pick }));
+    }
+
+    function clearDropIndicators() {
+      board.querySelectorAll(".team-header").forEach((cell) => {
+        cell.classList.remove("drop-left", "drop-right", "dragging");
+      });
+    }
+
+    function updateDropIndicator() {
+      clearDropIndicators();
+
+      if (!dropTarget || !dragTeamId) {
+        return;
+      }
+
+      const headerCell = board.querySelector(`.team-header[data-team-id="${dropTarget.teamId}"]`);
+      const draggingCell = board.querySelector(`.team-header[data-team-id="${dragTeamId}"]`);
+
+      if (draggingCell) {
+        draggingCell.classList.add("dragging");
+      }
+
+      if (!headerCell || dropTarget.teamId === dragTeamId) {
+        return;
+      }
+
+      headerCell.classList.add(dropTarget.side === "left" ? "drop-left" : "drop-right");
+    }
+
+    function moveTeam(draggedId, targetId, side) {
+      if (!draggedId || !targetId || draggedId === targetId) {
+        return;
+      }
+
+      const nextTeams = [...teams];
+      const fromIndex = nextTeams.findIndex((team) => team.id === draggedId);
+      const targetIndex = nextTeams.findIndex((team) => team.id === targetId);
+
+      if (fromIndex === -1 || targetIndex === -1) {
+        return;
+      }
+
+      const [movedTeam] = nextTeams.splice(fromIndex, 1);
+      let insertIndex = side === "right" ? targetIndex + 1 : targetIndex;
+
+      if (fromIndex < targetIndex) {
+        insertIndex -= 1;
+      }
+
+      nextTeams.splice(insertIndex, 0, movedTeam);
+      teams = nextTeams;
+      rebuildActualPicksFromHistory();
+      if (projectedPicks) {
+        projectedPicks = syncPicksToTeamOrder(projectedPicks, teams);
+      }
+
+      persistTeams();
+      persistActualPicks();
+      renderAll();
+    }
+
+    function renderRosterPanel() {
+      const visiblePicks = getViewPicks();
+
+      if (activeTeamId === null) {
+        rosterPanel.innerHTML = `
+          <div class="roster-grid">
+            ${rosterSlots.map((slot) => `
+              <div class="roster-slot">
+                <div class="roster-slot-header">
+                  <span class="roster-position">${slot}</span>
+                  <span class="roster-pick">Pick --</span>
+                </div>
+                <div class="roster-player empty"></div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      const team = getTeamById(activeTeamId);
+      if (!team) {
+        activeTeamId = null;
+        renderRosterPanel();
+        return;
+      }
+
+      const ownedPicks = visiblePicks
+        .filter((pick) => pick.current_owner === activeTeamId)
+        .sort((a, b) => a.round - b.round || a.pick_number - b.pick_number);
+
+      const draftedSlots = new Map();
+      rosterSlots.forEach((slot) => {
+        draftedSlots.set(slot, ownedPicks.filter((pick) => normalizeRosterPosition(pick.drafted_player?.pos) === slot));
+      });
+
+      rosterPanel.innerHTML = `
+        <h3 class="roster-team-name">${escapeHtml(team.name)}</h3>
+        <div class="roster-grid">
+          ${rosterSlots.map((slot) => `
+            ${(() => {
+              const draftedPicks = draftedSlots.get(slot) || [];
+              return `
+            <div class="roster-slot">
+              <div class="roster-slot-header">
+                <span class="roster-position">${slot}</span>
+                <span class="roster-pick">${draftedPicks.length ? `${draftedPicks.length} Player${draftedPicks.length === 1 ? "" : "s"}` : "Pick --"}</span>
+              </div>
+              ${draftedPicks.length
+                ? `
+                  <div class="roster-player-list">
+                    ${draftedPicks.map((draftedPick) => `
+                      <div class="roster-player-entry">
+                        <div class="roster-player-name">${escapeHtml(draftedPick.drafted_player.name)}</div>
+                        <div class="roster-player-meta">Pick ${displayPickNumber(draftedPick.round, draftedPick.pick_number)}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                `
+                : '<div class="roster-player empty"></div>'}
+            </div>
+          `;
+            })()}
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderBestAvailablePanel() {
+      const rankings = getOverallBestAvailableRankings();
+      const draftedKeys = getDraftedPlayerKeys();
+      const currentPick = getCurrentActualPick();
+      const positionOptions = getAvailablePositionOptions(rankings);
+      const normalizedSelectedPositions = bestAvailableSelectedPositions.filter((pos) => positionOptions.includes(pos));
+      if (normalizedSelectedPositions.length !== bestAvailableSelectedPositions.length) {
+        bestAvailableSelectedPositions = normalizedSelectedPositions;
+      }
+
+      const availableOverallRankings = rankings.filter((player) => !draftedKeys.has(getDraftedPlayerKey(player)));
+      const positionRankings = getPositionBestAvailableRankings(bestAvailableSelectedPositions);
+      const availablePositionRankings = positionRankings
+        .filter((player) => !draftedKeys.has(getDraftedPlayerKey(player)));
+      const filteredRankings = bestAvailableViewMode === "positions"
+        ? availablePositionRankings
+        : availableOverallRankings;
+      const probabilityPool = bestAvailableViewMode === "positions"
+        ? availablePositionRankings
+        : availableOverallRankings;
+      const probabilityReferencePool = bestAvailableViewMode === "positions"
+        ? positionRankings
+        : rankings;
+      const availabilityProbabilities = buildAvailabilityProbabilities(probabilityPool, probabilityReferencePool);
+      const optimalPickScores = buildOptimalPickScores(filteredRankings, probabilityReferencePool, availabilityProbabilities);
+      const visibleScores = filteredRankings
+        .map((player) => optimalPickScores.get(getDraftedPlayerKey(player)))
+        .filter((score) => typeof score === "number" && !Number.isNaN(score));
+      const topScore = visibleScores.length ? Math.max(...visibleScores) : null;
+      const positionSummary = !bestAvailableSelectedPositions.length
+        ? "All positions"
+        : bestAvailableSelectedPositions.join(", ");
+
+      if (!rankings.length) {
+        bestAvailablePanel.innerHTML = `
+          <p class="best-available-meta">Rankings are unavailable. Run the local updater to refresh the stored FantasyPros snapshot.</p>
+        `;
+        return;
+      }
+
+      const bestAvailableRows = filteredRankings.map((player, index) => {
+        const previousTier = index > 0 ? filteredRankings[index - 1].overallTier : null;
+        const showTierRibbon = player.overallTier && player.overallTier !== previousTier;
+        const availabilityProbability = availabilityProbabilities.get(getDraftedPlayerKey(player));
+        const optimalPickScore = optimalPickScores.get(getDraftedPlayerKey(player));
+        const isOptimalTarget = topScore !== null && typeof optimalPickScore === "number" && optimalPickScore >= topScore - 0.12;
+        return `
+          ${showTierRibbon ? `<div class="best-available-tier">Tier ${escapeHtml(player.overallTier)}</div>` : ""}
+          <div class="best-available-row ${isOptimalTarget ? "optimal-target" : ""}">
+            <div class="best-available-rank">
+              <div>#${player.rank}</div>
+              <div class="best-available-score">${escapeHtml(formatOptimalPickScore(optimalPickScore))}</div>
+            </div>
+            <div class="best-available-player">
+              <div class="best-available-name">${escapeHtml(player.name)}</div>
+              <div class="best-available-team">${escapeHtml(player.team || "FA")}</div>
+            </div>
+            <div class="best-available-actions">
+              <div class="best-available-action-row">
+                <div class="best-available-pos">${escapeHtml(player.positionRank || player.pos)}</div>
+                <button class="best-available-draft" data-draft-player-key="${escapeHtml(String(player.id || player.name))}" type="button" ${currentPick && !tradeBuilderOpen ? "" : "disabled"}>Draft</button>
+              </div>
+              <div class="best-available-probability">${escapeHtml(formatAvailabilityProbability(availabilityProbability))}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      bestAvailablePanel.innerHTML = `
+        <div class="best-available-controls">
+          <div class="best-available-toggle">
+            <button class="best-available-toggle-button ${bestAvailableViewMode === "overall" ? "active" : ""}" data-best-available-mode="overall" type="button">Overall</button>
+            <button class="best-available-toggle-button ${bestAvailableViewMode === "positions" ? "active" : ""}" data-best-available-mode="positions" type="button">Positions</button>
+          </div>
+          ${bestAvailableViewMode === "positions" ? `
+            <details class="best-available-filter">
+              <summary>Filter Positions: ${escapeHtml(positionSummary)}</summary>
+              <div class="best-available-filter-menu">
+                ${positionOptions.map((position) => `
+                  <label class="best-available-filter-option">
+                    <input data-best-available-position="${escapeHtml(position)}" type="checkbox" ${bestAvailableSelectedPositions.includes(position) ? "checked" : ""} />
+                    <span>${escapeHtml(position)}</span>
+                  </label>
+                `).join("")}
+              </div>
+            </details>
+          ` : ""}
+        </div>
+        <div class="best-available-list">
+          ${bestAvailableRows}
+        </div>
+      `;
+
+      bestAvailablePanel.querySelectorAll("[data-best-available-mode]").forEach((button) => {
+        button.addEventListener("click", () => {
+          bestAvailableViewMode = button.dataset.bestAvailableMode;
+          renderBestAvailablePanel();
+        });
+      });
+
+      bestAvailablePanel.querySelectorAll("[data-best-available-position]").forEach((input) => {
+        input.addEventListener("change", () => {
+          bestAvailableSelectedPositions = Array.from(
+            bestAvailablePanel.querySelectorAll("[data-best-available-position]:checked")
+          ).map((checkbox) => checkbox.dataset.bestAvailablePosition);
+          renderBestAvailablePanel();
+        });
+      });
+
+      bestAvailablePanel.querySelectorAll("[data-draft-player-key]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const player = filteredRankings.find((entry) => String(entry.id || entry.name) === button.dataset.draftPlayerKey);
+          if (player) {
+            draftPlayer(player);
+          }
+        });
+      });
+    }
+
+    function syncPanelHeights() {
+      if (window.innerWidth <= 900) {
+        sidebar.style.height = "";
+        tradeSidebar.style.height = "";
+        return;
+      }
+
+      const boardHeight = boardShell.offsetHeight;
+      if (!boardHeight) {
+        return;
+      }
+
+      const nextHeight = `${boardHeight}px`;
+      sidebar.style.height = nextHeight;
+      tradeSidebar.style.height = nextHeight;
+    }
+
+    function getSelectedPicks() {
+      const viewMap = getPickMap(getViewPicks());
+      return tradeBuilderSelectedPickIds
+        .map((pickId) => viewMap.get(pickId))
+        .filter(Boolean)
+        .sort((a, b) => a.round - b.round || a.pick_number - b.pick_number);
+    }
+
+    function applyTradeAssignments(picks, assignments) {
+      return picks.map((pick) => (
+        Object.prototype.hasOwnProperty.call(assignments, pick.id)
+          ? { ...pick, current_owner: assignments[pick.id] }
+          : pick
+      ));
+    }
+
+    function draftPlayer(player) {
+      if (!player || tradeBuilderOpen) {
+        return;
+      }
+
+      const currentPick = getCurrentActualPick();
+      if (!currentPick) {
+        return;
+      }
+
+      const playerKey = getDraftedPlayerKey(player);
+      if (getDraftedPlayerKeys().has(playerKey)) {
+        return;
+      }
+
+      actualPicks = actualPicks.map((pick) => (
+        pick.id === currentPick.id
+          ? {
+            ...pick,
+            drafted_player: {
+              id: player.id || null,
+              name: player.name,
+              pos: player.pos,
+              team: player.team || ""
+            }
+          }
+          : pick
+      ));
+
+      if (projectedPicks) {
+        projectedPicks = projectedPicks.map((pick) => (
+          pick.id === currentPick.id
+            ? {
+              ...pick,
+              drafted_player: {
+                id: player.id || null,
+                name: player.name,
+                pos: player.pos,
+                team: player.team || ""
+              }
+            }
+            : pick
+        ));
+      }
+
+      activeTeamId = currentPick.current_owner;
+      persistActualPicks();
+      saveMockSnapshot();
+      renderAll();
+    }
+
+    function undoLastDraft() {
+      if (tradeBuilderOpen) {
+        return;
+      }
+
+      const lastDraftedPick = getLastDraftedActualPick();
+      if (!lastDraftedPick) {
+        return;
+      }
+
+      actualPicks = actualPicks.map((pick) => (
+        pick.id === lastDraftedPick.id
+          ? { ...pick, drafted_player: null }
+          : pick
+      ));
+
+      if (projectedPicks) {
+        projectedPicks = projectedPicks.map((pick) => (
+          pick.id === lastDraftedPick.id
+            ? { ...pick, drafted_player: null }
+            : pick
+        ));
+      }
+
+      activeTeamId = lastDraftedPick.current_owner;
+      persistActualPicks();
+      renderAll();
+    }
+
+    function clearBoard() {
+      if (tradeBuilderOpen) {
+        return;
+      }
+
+      actualPicks = createDefaultPicks(teams);
+      projectedPicks = null;
+      actualTradeHistory = [];
+      projectedTradeHistory = [];
+      resetTradeBuilderDrafting();
+      tradeBuilderTeamIds = [];
+      activeTeamId = null;
+      persistActualPicks();
+      renderAll();
+    }
+
+    function rebuildActualPicksFromHistory() {
+      let rebuilt = createDefaultPicks(teams);
+      [...actualTradeHistory].reverse().forEach((trade) => {
+        rebuilt = applyTradeAssignments(rebuilt, trade.assignments);
+      });
+      actualPicks = rebuilt;
+    }
+
+    function rebuildProjectedPicksFromHistory() {
+      if (!projectedTradeHistory.length) {
+        projectedPicks = null;
+        return;
+      }
+
+      let rebuilt = actualPicks.map((pick) => ({ ...pick }));
+      [...projectedTradeHistory].reverse().forEach((trade) => {
+        rebuilt = applyTradeAssignments(rebuilt, trade.assignments);
+      });
+      projectedPicks = rebuilt;
+    }
+
+    function buildTradeHistoryEntry(selectedPicks) {
+      const assignments = {};
+      selectedPicks.forEach((pick) => {
+        assignments[pick.id] = tradeBuilderAssignments[pick.id] || pick.current_owner;
+      });
+
+      const involvedTeamIds = Array.from(new Set([
+        ...selectedPicks.map((pick) => pick.current_owner),
+        ...Object.values(assignments)
+      ]));
+
+      return {
+        id: `trade-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        assignments,
+        teamIds: involvedTeamIds
+      };
+    }
+
+    function formatTradeHistorySummary(teamIds) {
+      return `${teamIds
+        .map((teamId) => getTeamById(teamId)?.name || teamId)
+        .join(" - ")} trade`;
+    }
+
+    function executeTrade() {
+      const selectedPicks = getSelectedPicks();
+      if (!selectedPicks.length) {
+        return;
+      }
+
+      const hasMovablePick = selectedPicks.some((pick) => {
+        const nextOwner = tradeBuilderAssignments[pick.id] || pick.current_owner;
+        return pick.current_owner !== nextOwner;
+      });
+      if (!hasMovablePick) {
+        return;
+      }
+
+      if (tradeBuilderMode === "projected") {
+        const tradeEntry = buildTradeHistoryEntry(selectedPicks);
+        projectedTradeHistory = [tradeEntry, ...projectedTradeHistory];
+        rebuildProjectedPicksFromHistory();
+      } else {
+        const tradeEntry = buildTradeHistoryEntry(selectedPicks);
+        actualTradeHistory = [tradeEntry, ...actualTradeHistory];
+        rebuildActualPicksFromHistory();
+        persistActualPicks();
+      }
+
+      closeTradeBuilder();
+      renderAll();
+    }
+
+    function clearProjectedTrade(tradeId) {
+      projectedTradeHistory = projectedTradeHistory.filter((trade) => trade.id !== tradeId);
+      rebuildProjectedPicksFromHistory();
+      resetTradeBuilderDrafting();
+      renderAll();
+    }
+
+    function realizeProjectedTrade(tradeId) {
+      const trade = projectedTradeHistory.find((entry) => entry.id === tradeId);
+      if (!trade) {
+        return;
+      }
+
+      projectedTradeHistory = projectedTradeHistory.filter((entry) => entry.id !== tradeId);
+      actualTradeHistory = [trade, ...actualTradeHistory];
+      rebuildActualPicksFromHistory();
+      rebuildProjectedPicksFromHistory();
+      persistActualPicks();
+      resetTradeBuilderDrafting();
+      renderAll();
+    }
+
+    function undoActualTrade(tradeId) {
+      actualTradeHistory = actualTradeHistory.filter((trade) => trade.id !== tradeId);
+      rebuildActualPicksFromHistory();
+      persistActualPicks();
+      resetTradeBuilderDrafting();
+      renderAll();
+    }
+
+    function resetTradeBuilderDrafting() {
+      tradeBuilderSelectedPickIds = [];
+      tradeBuilderAssignments = {};
+      tradeDraggedPickIds = [];
+      tradeDropTeamId = null;
+    }
+
+    function syncTradeDropTargetDom(teamId) {
+      board.querySelectorAll(".team-header").forEach((cell) => {
+        cell.classList.toggle("trade-drop-target", Boolean(teamId) && cell.dataset.teamId === teamId);
+      });
+
+      board.querySelectorAll(".pick").forEach((pick) => {
+        pick.classList.toggle("trade-drop-target", Boolean(teamId) && pick.dataset.slotTeamId === teamId);
+      });
+    }
+
+    function openTradeBuilder() {
+      tradeBuilderOpen = true;
+      renderAll();
+    }
+
+    function closeTradeBuilder() {
+      tradeBuilderOpen = false;
+      resetTradeBuilderDrafting();
+      renderAll();
+    }
+
+    function toggleTradeBuilderTeam(teamId) {
+      if (tradeBuilderTeamIds.includes(teamId)) {
+        tradeBuilderTeamIds = tradeBuilderTeamIds.filter((id) => id !== teamId);
+      } else {
+        tradeBuilderTeamIds = [...tradeBuilderTeamIds, teamId];
+      }
+
+      const validTeamSet = new Set(tradeBuilderTeamIds);
+      Object.keys(tradeBuilderAssignments).forEach((pickId) => {
+        if (!validTeamSet.has(tradeBuilderAssignments[pickId])) {
+          delete tradeBuilderAssignments[pickId];
+        }
+      });
+    }
+
+    function getDefaultReceivingTeamId(currentOwnerId) {
+      const alternateTeamIds = tradeBuilderTeamIds.filter((teamId) => teamId !== currentOwnerId);
+      if (alternateTeamIds.length) {
+        return alternateTeamIds[0];
+      }
+
+      return currentOwnerId;
+    }
+
+    function renderTradeBuilder() {
+      tradeLaunch.classList.toggle("active", tradeBuilderOpen);
+      clearBoardButton.disabled = tradeBuilderOpen;
+      if (!tradeBuilderOpen) {
+        content.classList.remove("trade-panel-open");
+        tradeSidebarBody.innerHTML = "";
+        return;
+      }
+
+      content.classList.add("trade-panel-open");
+      const selectedPicks = getSelectedPicks();
+      const summaryByTeam = new Map();
+      tradeBuilderTeamIds.forEach((teamId) => {
+        summaryByTeam.set(teamId, []);
+      });
+
+      selectedPicks.forEach((pick) => {
+        const receivingTeamId = tradeBuilderAssignments[pick.id] || pick.current_owner;
+        if (!summaryByTeam.has(receivingTeamId)) {
+          summaryByTeam.set(receivingTeamId, []);
+        }
+        summaryByTeam.get(receivingTeamId).push(pick);
+      });
+
+      const tradeValueSummary = buildTradeValueSummary(tradeBuilderTeamIds, summaryByTeam);
+
+      const receiveCounts = tradeBuilderTeamIds.map((teamId) => (summaryByTeam.get(teamId) || []).length);
+      const uniqueCounts = new Set(receiveCounts);
+      const canExecute = selectedPicks.length > 0 && tradeBuilderTeamIds.length >= 2 && uniqueCounts.size === 1;
+
+      tradeSidebarBody.innerHTML = `
+        <div class="trade-mode-row">
+          <button class="control-button ${tradeBuilderMode === "actual" ? "active" : "secondary"}" data-builder-mode="actual" type="button">Actual</button>
+          <button class="control-button ${tradeBuilderMode === "projected" ? "active" : "secondary"}" data-builder-mode="projected" type="button">Projected</button>
+        </div>
+        <div class="trade-mini-summary">
+          ${tradeBuilderTeamIds.length
+            ? tradeBuilderTeamIds.map((teamId) => {
+              const team = getTeamById(teamId);
+              const picksForTeam = summaryByTeam.get(teamId) || [];
+              return `
+                <div class="trade-mini-group ${tradeDropTeamId === teamId ? "drop-target" : ""}" data-trade-team-group="${escapeHtml(teamId)}">
+                  <div class="trade-mini-label">${escapeHtml(team ? team.name : teamId)} receives</div>
+                  ${picksForTeam.length
+                    ? `
+                      <div class="trade-mini-card-list">
+                        ${picksForTeam.map((pick) => {
+                          const ownerTeam = getTeamById(pick.current_owner);
+                          return `
+                            <div class="trade-mini-card" draggable="true" data-trade-mini-pick="${escapeHtml(pick.id)}">
+                              <div class="trade-mini-card-main">${displayPickNumber(pick.round, pick.pick_number)} (${formatTradeValue(getPickValueScore(pick))})</div>
+                              <div class="trade-mini-card-meta">${escapeHtml(ownerTeam ? ownerTeam.name : pick.current_owner)}</div>
+                            </div>
+                          `;
+                        }).join("")}
+                      </div>
+                    `
+                    : '<div class="trade-mini-picks">—</div>'}
+                </div>
+              `;
+            }).join("")
+            : ""}
+        </div>
+        <div class="trade-summary">
+          <div class="trade-summary-group">
+            <div class="trade-summary-label">Trade Value</div>
+            <div class="trade-chip-list">
+              ${tradeValueSummary.totals.length
+                ? tradeValueSummary.totals.map((entry) => `
+                  <div class="trade-chip"><strong>${escapeHtml(entry.teamName)}</strong> ${formatTradeValue(entry.totalValue)}</div>
+                `).join("")
+                : '<div class="trade-empty">No picks selected.</div>'}
+            </div>
+          </div>
+          <div class="trade-help">${escapeHtml(`${tradeValueSummary.scoreboard}${tradeValueSummary.scoreboard ? " : " : ""}${tradeValueSummary.verdict}`)}</div>
+        </div>
+        <div class="trade-action-row">
+          <button class="control-button" id="tradeExecuteButton" type="button" ${canExecute ? "" : "disabled"}>${tradeBuilderMode === "projected" ? "Execute Projected" : "Execute Trade"}</button>
+          <button class="control-button secondary" id="tradeClearButton" type="button">Clear Selection</button>
+        </div>
+        ${tradeBuilderMode === "projected" ? `
+          <div class="trade-history">
+            <div class="trade-history-title">Projected Trades</div>
+            <div class="trade-history-list">
+              ${projectedTradeHistory.length
+                ? projectedTradeHistory.map((trade) => `
+                  <div class="trade-history-row">
+                    <div class="trade-history-summary">${escapeHtml(formatTradeHistorySummary(trade.teamIds))}</div>
+                    <div>
+                      <button class="trade-text-button" data-clear-projected-id="${escapeHtml(trade.id)}" type="button">Clear</button>
+                      <button class="trade-text-button" data-realize-projected-id="${escapeHtml(trade.id)}" type="button">Realize</button>
+                    </div>
+                  </div>
+                `).join("")
+                : '<div class="trade-mini-picks">—</div>'}
+            </div>
+          </div>
+        ` : `
+          <div class="trade-history">
+            <div class="trade-history-title">Trade History</div>
+            <div class="trade-history-list">
+              ${actualTradeHistory.length
+                ? actualTradeHistory.map((trade) => `
+                  <div class="trade-history-row">
+                    <div class="trade-history-summary">${escapeHtml(formatTradeHistorySummary(trade.teamIds))}</div>
+                    <button class="trade-text-button" data-undo-trade-id="${escapeHtml(trade.id)}" type="button">Undo</button>
+                  </div>
+                `).join("")
+                : '<div class="trade-mini-picks">—</div>'}
+            </div>
+          </div>
+        `}
+      `;
+
+      tradeSidebarBody.querySelectorAll("[data-builder-mode]").forEach((button) => {
+        button.addEventListener("click", () => {
+          tradeBuilderMode = button.dataset.builderMode;
+          renderAll();
+        });
+      });
+
+      tradeSidebarBody.querySelectorAll("[data-trade-team-group]").forEach((group) => {
+        const teamId = group.dataset.tradeTeamGroup;
+        group.addEventListener("dragover", (event) => {
+          if (!tradeDraggedPickIds.length) {
+            return;
+          }
+
+          event.preventDefault();
+          tradeDropTeamId = teamId;
+          syncTradeDropTargetDom(teamId);
+          group.classList.add("drop-target");
+        });
+
+        group.addEventListener("dragleave", () => {
+          if (tradeDropTeamId === teamId) {
+            tradeDropTeamId = null;
+            syncTradeDropTargetDom(null);
+            renderTradeBuilder();
+          }
+        });
+
+        group.addEventListener("drop", (event) => {
+          if (!tradeDraggedPickIds.length) {
+            return;
+          }
+
+          event.preventDefault();
+          tradeDraggedPickIds.forEach((pickId) => {
+            tradeBuilderAssignments[pickId] = teamId;
+          });
+          tradeDraggedPickIds = [];
+          tradeDropTeamId = null;
+          syncTradeDropTargetDom(null);
+          renderAll();
+        });
+      });
+
+      tradeSidebarBody.querySelectorAll("[data-trade-mini-pick]").forEach((card) => {
+        const pickId = card.dataset.tradeMiniPick;
+        card.addEventListener("dragstart", (event) => {
+          if (!tradeBuilderSelectedPickIds.includes(pickId)) {
+            tradeBuilderSelectedPickIds = [pickId];
+          }
+
+          tradeDraggedPickIds = [...tradeBuilderSelectedPickIds];
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", pickId);
+          requestAnimationFrame(() => {
+            card.classList.add("dragging");
+          });
+        });
+
+        card.addEventListener("dragend", () => {
+          tradeDraggedPickIds = [];
+          tradeDropTeamId = null;
+          syncTradeDropTargetDom(null);
+          renderTradeBuilder();
+        });
+      });
+
+      document.getElementById("tradeExecuteButton")?.addEventListener("click", executeTrade);
+      document.getElementById("tradeClearButton")?.addEventListener("click", () => {
+        resetTradeBuilderDrafting();
+        tradeBuilderTeamIds = [];
+        renderAll();
+      });
+      tradeSidebarBody.querySelectorAll("[data-clear-projected-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          clearProjectedTrade(button.dataset.clearProjectedId);
+        });
+      });
+      tradeSidebarBody.querySelectorAll("[data-realize-projected-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          realizeProjectedTrade(button.dataset.realizeProjectedId);
+        });
+      });
+      tradeSidebarBody.querySelectorAll("[data-undo-trade-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          undoActualTrade(button.dataset.undoTradeId);
+        });
+      });
+    }
+
+    function renderBoard() {
+      const currentPickId = getCurrentActualPick()?.id || null;
+      const viewPicks = getViewPicks();
+      const viewMap = getPickMap(viewPicks);
+      const actualMap = getPickMap(actualPicks);
+      board.innerHTML = "";
+
+      const header = document.createElement("div");
+      header.className = "board-header";
+
+      teams.forEach((team) => {
+        const cell = document.createElement("div");
+        const isActive = activeTeamId === team.id;
+        const isTradeSelected = tradeBuilderOpen && tradeBuilderTeamIds.includes(team.id);
+        const isTradeDropTarget = tradeBuilderOpen && tradeDropTeamId === team.id;
+        cell.className = `team-header${isActive ? " active" : ""}${isTradeSelected ? " trade-selected" : ""}${isTradeDropTarget ? " trade-drop-target" : ""}`;
+        cell.dataset.teamId = team.id;
+        cell.draggable = true;
+        cell.innerHTML = `<div class="team-name">${escapeHtml(team.name)}</div>`;
+
+        header.appendChild(cell);
+      });
+
+      board.appendChild(header);
+
+      for (let round = 1; round <= rounds; round += 1) {
+        const row = document.createElement("div");
+        row.className = "board-row";
+
+        teams.forEach((team, index) => {
+          const pickId = makePickId(round, index + 1);
+          const viewPick = viewMap.get(pickId);
+          const actualPick = actualMap.get(pickId);
+          const isActive = activeTeamId && viewPick.current_owner === activeTeamId;
+          const isSelected = tradeBuilderSelectedPickIds.includes(pickId);
+          const isActualTrade = actualPick.current_owner !== actualPick.original_owner;
+          const isProjectedTrade = tradeBuilderMode === "projected" && projectedPicks && viewPick.current_owner !== actualPick.current_owner;
+          const isTradeTeam = tradeBuilderOpen && tradeBuilderTeamIds.includes(viewPick.current_owner);
+          const isTradeDropTarget = tradeBuilderOpen && tradeDropTeamId === team.id;
+          const pick = document.createElement("div");
+          const classes = [
+            "pick",
+            isActive ? "active" : "",
+            isSelected ? "selected" : "",
+            isTradeTeam ? "trade-team" : "",
+            isTradeDropTarget ? "trade-drop-target" : "",
+            isActualTrade ? "actual-trade" : "",
+            isProjectedTrade ? "projected-trade" : "",
+            pickId === currentPickId ? "current-pick" : "",
+            tradeBuilderOpen ? "trade-select-mode" : ""
+          ].filter(Boolean).join(" ");
+
+          pick.className = classes;
+          pick.dataset.pickId = pickId;
+          pick.dataset.currentOwnerId = viewPick.current_owner;
+          pick.dataset.originalOwnerId = viewPick.original_owner;
+          pick.dataset.slotTeamId = team.id;
+          pick.dataset.pickNumber = displayPickNumber(round, viewPick.pick_number);
+          pick.innerHTML = `
+            ${(isActualTrade || isProjectedTrade) ? `<span class="pick-trade-indicator" aria-hidden="true"></span>` : ""}
+            <div class="pick-content">
+              <div class="pick-number">${displayPickNumber(round, viewPick.pick_number)}</div>
+              ${viewPick.drafted_player ? `
+                <div class="pick-player">
+                  <div class="pick-player-name">${escapeHtml(viewPick.drafted_player.name)}</div>
+                  <div class="pick-player-meta">${escapeHtml(viewPick.drafted_player.pos)}${viewPick.drafted_player.team ? ` - ${escapeHtml(viewPick.drafted_player.team)}` : ""}</div>
+                </div>
+              ` : ""}
+            </div>
+          `;
+          row.appendChild(pick);
+        });
+
+        board.appendChild(row);
+      }
+
+      updateDropIndicator();
+      attachBoardInteractions();
+    }
+
+    function attachBoardInteractions() {
+      const teamHeaders = board.querySelectorAll(".team-header");
+      const picks = board.querySelectorAll(".pick");
+
+      function setHoveredTeam(teamId) {
+        teamHeaders.forEach((cell) => {
+          cell.classList.toggle("hovered", cell.dataset.teamId === teamId);
+        });
+
+        picks.forEach((pick) => {
+          pick.classList.toggle("hovered", pick.dataset.currentOwnerId === teamId);
+        });
+      }
+
+      function clearHoveredTeam() {
+        setHoveredTeam(null);
+      }
+
+      teamHeaders.forEach((cell) => {
+        const headerTeamId = cell.dataset.teamId;
+
+        cell.addEventListener("mouseenter", () => {
+          if (!dragTeamId) {
+            setHoveredTeam(headerTeamId);
+          }
+        });
+
+        cell.addEventListener("mouseleave", clearHoveredTeam);
+
+        cell.addEventListener("click", (event) => {
+          if (dragTeamId) {
+            return;
+          }
+
+          if (tradeBuilderOpen) {
+            toggleTradeBuilderTeam(headerTeamId);
+            renderAll();
+            return;
+          }
+
+          activeTeamId = activeTeamId === headerTeamId ? null : headerTeamId;
+          renderAll();
+        });
+
+        cell.addEventListener("dragstart", (event) => {
+          if (tradeBuilderOpen) {
+            event.preventDefault();
+            return;
+          }
+
+          dragTeamId = headerTeamId;
+          dropTarget = null;
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", headerTeamId);
+          requestAnimationFrame(updateDropIndicator);
+        });
+
+        cell.addEventListener("dragover", (event) => {
+          if (!dragTeamId || dragTeamId === headerTeamId) {
+            return;
+          }
+
+          event.preventDefault();
+          const rect = cell.getBoundingClientRect();
+          const side = event.clientX < rect.left + rect.width / 2 ? "left" : "right";
+          const changed = !dropTarget || dropTarget.teamId !== headerTeamId || dropTarget.side !== side;
+          if (changed) {
+            dropTarget = { teamId: headerTeamId, side };
+            updateDropIndicator();
+          }
+        });
+
+        cell.addEventListener("drop", (event) => {
+          event.preventDefault();
+          if (!dragTeamId || !dropTarget) {
+            return;
+          }
+
+          moveTeam(dragTeamId, dropTarget.teamId, dropTarget.side);
+          dragTeamId = null;
+          dropTarget = null;
+          clearDropIndicators();
+        });
+
+        cell.addEventListener("dragend", () => {
+          dragTeamId = null;
+          dropTarget = null;
+          clearDropIndicators();
+        });
+
+        cell.addEventListener("dragover", (event) => {
+          if (!tradeBuilderOpen || !tradeDraggedPickIds.length || !tradeBuilderTeamIds.includes(headerTeamId)) {
+            return;
+          }
+
+          event.preventDefault();
+          tradeDropTeamId = headerTeamId;
+          syncTradeDropTargetDom(tradeDropTeamId);
+        });
+
+        cell.addEventListener("drop", (event) => {
+          if (!tradeBuilderOpen || !tradeDraggedPickIds.length || !tradeBuilderTeamIds.includes(headerTeamId)) {
+            return;
+          }
+
+          event.preventDefault();
+          tradeDraggedPickIds.forEach((draggedPickId) => {
+            tradeBuilderAssignments[draggedPickId] = headerTeamId;
+          });
+          tradeDropTeamId = null;
+          tradeDraggedPickIds = [];
+          renderAll();
+        });
+      });
+
+      picks.forEach((pick) => {
+        pick.draggable = false;
+
+        pick.addEventListener("mouseenter", () => {
+          if (!dragTeamId) {
+            setHoveredTeam(pick.dataset.currentOwnerId);
+          }
+        });
+
+        pick.addEventListener("mouseleave", clearHoveredTeam);
+
+        pick.addEventListener("click", () => {
+          const pickId = pick.dataset.pickId;
+          const currentOwnerId = pick.dataset.currentOwnerId;
+          const originalOwnerId = pick.dataset.originalOwnerId;
+
+          if (tradeBuilderOpen) {
+            if (!tradeBuilderTeamIds.includes(currentOwnerId) && !tradeBuilderTeamIds.includes(originalOwnerId)) {
+              return;
+            }
+
+            tradeBuilderSelectedPickIds = tradeBuilderSelectedPickIds.includes(pickId)
+              ? tradeBuilderSelectedPickIds.filter((id) => id !== pickId)
+              : [...tradeBuilderSelectedPickIds, pickId];
+
+            if (tradeBuilderSelectedPickIds.includes(pickId)) {
+              tradeBuilderAssignments[pickId] = getDefaultReceivingTeamId(currentOwnerId);
+            } else {
+              delete tradeBuilderAssignments[pickId];
+            }
+            renderAll();
+            return;
+          }
+
+          activeTeamId = activeTeamId === currentOwnerId ? null : currentOwnerId;
+          renderAll();
+        });
+
+      });
+    }
+
+    function renderAll() {
+      undoDraftButton.disabled = !getLastDraftedActualPick() || tradeBuilderOpen;
+      clearBoardButton.disabled = tradeBuilderOpen;
+      renderBoard();
+      renderRosterPanel();
+      renderTradeBuilder();
+      renderBestAvailablePanel();
+      syncPanelHeights();
+    }
+
+    renderMockSnapshotMenu();
+    renderAll();
+
+    tradeLaunch.addEventListener("click", () => {
+      if (tradeBuilderOpen) {
+        closeTradeBuilder();
+        return;
+      }
+      openTradeBuilder();
+    });
+
+    tradeClose.addEventListener("click", closeTradeBuilder);
+    tradeSidebarRail.addEventListener("click", openTradeBuilder);
+    undoDraftButton.addEventListener("click", undoLastDraft);
+    clearBoardButton.addEventListener("click", clearBoard);
+    mockSnapshotTrigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      toggleMockSnapshotMenu();
+    });
+    mockSnapshotMenu.addEventListener("click", (event) => {
+      const loadButton = event.target.closest("[data-snapshot-load]");
+      if (loadButton) {
+        loadMockSnapshot(loadButton.dataset.snapshotLoad);
+        return;
+      }
+
+      const deleteButton = event.target.closest("[data-snapshot-delete]");
+      if (deleteButton) {
+        event.stopPropagation();
+        deleteMockSnapshot(deleteButton.dataset.snapshotDelete);
+      }
+    });
+
+    rosterHeader.addEventListener("click", () => {
+      content.classList.add("sidebar-collapsed");
+    });
+
+    sidebarRail.addEventListener("click", () => {
+      content.classList.remove("sidebar-collapsed");
+    });
+
+    window.addEventListener("resize", syncPanelHeights);
+    document.addEventListener("click", (event) => {
+      if (!mockSnapshotDropdown.contains(event.target)) {
+        closeMockSnapshotMenu();
+      }
+    });
+  </script>
+</body>
+</html>
